@@ -32,6 +32,8 @@ const envSchema = z
     AUTH_MODE: z.enum(['dev', 'cloudflare']).default('dev'),
     OWNER_EMAIL: z.string().email().default('me@localhost.dev'),
     ALLOWED_EMAILS: list,
+    /** Shown to guests as "Shared by <name>" on public links. */
+    SHARE_NAME: z.string().trim().max(60).default(''),
     /** e.g. "yourteam" for yourteam.cloudflareaccess.com */
     CF_ACCESS_TEAM: z.string().default(''),
     /** The Application Audience (AUD) tag from the Access application. */

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Copy, FolderInput, Pencil, Pin, Trash2 } from 'lucide-react';
+import { ChevronLeft, Copy, FolderInput, Pencil, Pin, Share2, Trash2 } from 'lucide-react';
 import { untitled, type Item } from '@notes/shared';
 import { api, ApiError } from '../lib/api';
 import { copyText } from '../lib/clipboard';
@@ -12,6 +12,7 @@ import { ago } from '../lib/time';
 import { CodeBlock } from './CodeBlock';
 import { ConfirmDialog, FolderDialog, MoveDialog } from './Dialogs';
 import { Markdown } from './Markdown';
+import { ShareDialog } from './ShareDialog';
 import { NotFoundCard } from './States';
 import { useToast } from './Toaster';
 
@@ -24,7 +25,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
   const toast = useToast();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [dialog, setDialog] = useState<'move' | 'trash' | 'newFolder' | null>(null);
+  const [dialog, setDialog] = useState<'move' | 'trash' | 'newFolder' | 'share' | null>(null);
 
   if (isLoading) return <div className="detail detail--loading" aria-busy="true" />;
   if ((error as ApiError | null)?.status === 404 || (item && item.deletedAt)) {
@@ -94,6 +95,16 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
           <button className="icon-btn icon-btn--box" aria-label="Move to folder" onClick={() => setDialog('move')}>
             <FolderInput size={16} aria-hidden />
           </button>
+          {mobile ? (
+            <button className="icon-btn icon-btn--box" aria-label="Share" onClick={() => setDialog('share')}>
+              <Share2 size={16} aria-hidden />
+            </button>
+          ) : (
+            <button className="btn" onClick={() => setDialog('share')}>
+              <Share2 size={15} aria-hidden />
+              Share
+            </button>
+          )}
           {!mobile && (
             <Link to={`/i/${item.id}/edit${search}`} className="btn">
               <Pencil size={15} aria-hidden />
@@ -144,6 +155,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
         </div>
       )}
 
+      {dialog === 'share' && <ShareDialog itemId={item.id} title={untitled(item)} onClose={() => setDialog(null)} />}
       {dialog === 'move' && (
         <MoveDialog
           title={untitled(item)}

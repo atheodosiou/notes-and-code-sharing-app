@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clearClips, clipboard, phone, sendClip } from './helpers';
+import { clearClips, clipboard, phone, sendClip, toast } from './helpers';
 
 test.beforeEach(async ({ request }) => {
   await clearClips(request);
@@ -16,7 +16,7 @@ test('send, copy, save as item and clear', async ({ page }) => {
   await expect(clip).toContainText('Deletes in 24 h');
 
   await clip.getByRole('button', { name: 'Copy' }).click();
-  await expect(page.getByText('Copied to clipboard')).toBeVisible();
+  await expect(toast(page, 'Copied to clipboard')).toBeVisible();
   expect(await clipboard(page)).toBe('SELECT * FROM users;');
 
   await clip.getByRole('button', { name: 'Save as item' }).click();

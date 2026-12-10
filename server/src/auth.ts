@@ -48,6 +48,9 @@ export function upsertUserForAccount(
   });
 }
 
+/** The only API routes that answer without a login. */
+const OPEN_ROUTES = ['/api/health', '/api/public/s/:token'];
+
 export function registerAuth(app: FastifyInstance, db: DB, config: Config) {
   app.decorateRequest('user', null);
   const cache = new Map<string, AuthUser>();
@@ -91,8 +94,11 @@ export function registerAuth(app: FastifyInstance, db: DB, config: Config) {
   }
 
   app.addHook('onRequest', async (req, reply) => {
+    // Judge by the route that matched, not the raw address: "/%61pi/items" also reaches /api/items.
     const url = req.url.split('?')[0] ?? '';
-    if (!url.startsWith('/api/') || url === '/api/health') return;
+    const route = req.routeOptions.url ?? '';
+    if (!url.startsWith('/api/') && !route.startsWith('/api/')) return;
+    if (OPEN_ROUTES.includes(route)) return;
     const result = await resolve(req);
     if (result === 'not_allowed') return reply.code(403).send({ error: 'not_allowed' });
     if (!result) return reply.code(401).send({ error: 'unauthorized' });

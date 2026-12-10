@@ -11,6 +11,16 @@ import type { Config } from './config.js';
 import type { DB } from './db/client.js';
 import { clearClips, createClip, listClips } from './services/clips.js';
 import { HttpError } from './services/errors.js';
+import {
+  createShare,
+  listShares,
+  loadShareKey,
+  renewShare,
+  revokeAllShares,
+  revokeShare,
+  updateShare,
+  viewShare,
+} from './services/shares.js';
 import { createFolder, deleteFolder, listFolders, updateFolder } from './services/folders.js';
 import {
   counts,
@@ -42,11 +52,22 @@ function uid(req: FastifyRequest): string {
   return req.user.id;
 }
 
+/** A share link in a log would be a working link for whoever reads the log. */
+export const hideToken = (url: string) => url.replace(/\/s\/[^/?#]+/, '/s/[hidden]');
+
 type IdParams = { Params: { id: string } };
 
 export async function buildApp(db: DB, config: Config): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.NODE_ENV === 'test' ? false : { level: config.NODE_ENV === 'production' ? 'info' : 'debug' },
+    logger:
+      config.NODE_ENV === 'test'
+        ? false
+        : {
+            level: config.NODE_ENV === 'production' ? 'info' : 'debug',
+            serializers: {
+              req: (req) => ({ method: req.method, url: hideToken(req.url), remoteAddress: req.ip }),
+            },
+          },
     trustProxy: true,
     bodyLimit: 2 * 1024 * 1024,
   });
@@ -74,6 +95,17 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
   });
 
   registerAuth(app, db, config);
+  const shareKey = loadShareKey(config.DATABASE_PATH);
+
+  // Shared pages are not for search engines, and must not leak their address.
+  app.addHook('onSend', async (req, reply) => {
+    const route = req.routeOptions.url ?? '';
+    if (req.url.startsWith('/s/') || route.startsWith('/api/public/')) {
+      reply.header('X-Robots-Tag', 'noindex');
+      reply.header('Referrer-Policy', 'no-referrer');
+    }
+    if (route.startsWith('/api/public/')) reply.header('Cache-Control', 'no-store');
+  });
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) {
@@ -132,6 +164,22 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
   app.get('/api/clips', async (req) => listClips(db, uid(req)));
   app.post('/api/clips', async (req, reply) => reply.code(201).send(createClip(db, uid(req), req.body, deviceOf(req))));
   app.delete('/api/clips', async (req) => ({ deleted: clearClips(db, uid(req)) }));
+
+  /* ---------------- share links ---------------- */
+  app.get<{ Querystring: { item?: string } }>('/api/shares', async (req) => listShares(db, shareKey, uid(req), req.query.item));
+  app.post<IdParams>('/api/items/:id/share', async (req, reply) => reply.code(201).send(createShare(db, shareKey, uid(req), req.params.id, req.body)));
+  app.patch<IdParams>('/api/shares/:id', async (req) => updateShare(db, shareKey, uid(req), req.params.id, req.body));
+  app.post<IdParams>('/api/shares/:id/renew', async (req, reply) => reply.code(201).send(renewShare(db, shareKey, uid(req), req.params.id)));
+  app.delete<IdParams>('/api/shares/:id', async (req, reply) => {
+    revokeShare(db, uid(req), req.params.id);
+    return reply.code(204).send();
+  });
+  app.delete('/api/shares', async (req) => ({ stopped: revokeAllShares(db, uid(req)) }));
+
+  /* ---------------- public: no login ---------------- */
+  app.get<{ Params: { token: string } }>('/api/public/s/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) =>
+    viewShare(db, req.params.token, config.SHARE_NAME),
+  );
 
   /* ---------------- web app ---------------- */
   const dist = path.resolve(config.WEB_DIST);

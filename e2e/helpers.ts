@@ -17,3 +17,6 @@ export async function createItem(request: APIRequestContext, data: Record<string
 }
 
 export const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
+/** The visible toast. Its text is also read out to screen readers, so match the title only. */
+export const toast = (page: Page, text: string) => page.locator('.toast__title', { hasText: text });

@@ -33,3 +33,10 @@ export function timeLeft(iso: string): string {
   const hours = Math.round(mins / 60);
   return hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`;
 }
+
+/** "Opened 3 times · last today 15:02". */
+export function openedText(count: number, last: string | null): string {
+  if (!count || !last) return 'Not opened yet';
+  const when = dayLabel(last).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase());
+  return `Opened ${count === 1 ? 'once' : `${count} times`} · last ${when}`;
+}

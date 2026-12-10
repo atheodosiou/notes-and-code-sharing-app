@@ -11,6 +11,10 @@ import type {
   ItemUpdate,
   ListQuery,
   Me,
+  PublicShare,
+  ShareInput,
+  ShareLink,
+  SharePatch,
 } from '@notes/shared';
 import { getDeviceName } from './device';
 
@@ -81,6 +85,14 @@ export const api = {
   clips: () => request<Clip[]>('GET', '/api/clips'),
   createClip: (body: string) => request<Clip>('POST', '/api/clips', { body }),
   clearClips: () => request<{ deleted: number }>('DELETE', '/api/clips'),
+
+  shares: (itemId?: string) => request<ShareLink[]>('GET', itemId ? `/api/shares?item=${encodeURIComponent(itemId)}` : '/api/shares'),
+  createShare: (itemId: string, input: ShareInput) => request<ShareLink>('POST', `/api/items/${itemId}/share`, input),
+  updateShare: (id: string, input: SharePatch) => request<ShareLink>('PATCH', `/api/shares/${id}`, input),
+  renewShare: (id: string) => request<ShareLink>('POST', `/api/shares/${id}/renew`),
+  removeShare: (id: string) => request<void>('DELETE', `/api/shares/${id}`),
+  stopAllShares: () => request<{ stopped: number }>('DELETE', '/api/shares'),
+  publicShare: (token: string) => request<PublicShare>('GET', `/api/public/s/${encodeURIComponent(token)}`),
 
   emptyTrash: () => request<{ deleted: number }>('DELETE', '/api/trash'),
 };

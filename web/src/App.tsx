@@ -5,6 +5,8 @@ import { BrowsePage } from './pages/BrowsePage';
 import { EditorPage } from './pages/EditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { QuickPastePage } from './pages/QuickPastePage';
+import { SharedLinksPage } from './pages/SharedLinksPage';
+import { SharePage } from './pages/SharePage';
 import { Shell } from './pages/Shell';
 import { TrashPage } from './pages/TrashPage';
 import type { ApiError } from './lib/api';
@@ -17,6 +19,20 @@ function Editor() {
 }
 
 export function App() {
+  const { pathname } = useLocation();
+  // A shared link is for guests: nothing here may ask who they are.
+  if (pathname.startsWith('/s/')) {
+    return (
+      <Routes>
+        <Route path="/s/:token" element={<SharePage />} />
+        <Route path="*" element={<SharePage />} />
+      </Routes>
+    );
+  }
+  return <PrivateApp />;
+}
+
+function PrivateApp() {
   const me = useMe();
   const status = (me.error as ApiError | null)?.status;
 
@@ -42,6 +58,7 @@ export function App() {
         <Route path="/i/:id/edit" element={<Editor />} />
         <Route path="/new" element={<Editor />} />
         <Route path="/paste" element={<QuickPastePage />} />
+        <Route path="/shared" element={<SharedLinksPage />} />
         <Route path="/trash" element={<TrashPage />} />
         <Route path="/browse" element={<BrowsePage />} />
         <Route path="*" element={<NotFoundPage />} />

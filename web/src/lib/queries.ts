@@ -10,6 +10,7 @@ export const keys = {
   items: (q: Partial<ListQuery>) => ['items', q] as const,
   item: (id: string) => ['item', id] as const,
   clips: ['clips'] as const,
+  shares: (itemId?: string) => ['shares', itemId ?? 'all'] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: api.me, staleTime: Infinity });
@@ -24,7 +25,9 @@ export const useItem = (id: string | undefined) =>
 /** Quick paste: every 10s while the page is visible, and when you come back to it. */
 export const useClips = () => useQuery({ queryKey: keys.clips, queryFn: api.clips, refetchInterval: 10_000, refetchOnWindowFocus: 'always' });
 
-/** Everything a change can affect: lists, counts, folders, tags. */
+export const useShares = (itemId?: string) => useQuery({ queryKey: keys.shares(itemId), queryFn: () => api.shares(itemId), staleTime: 0 });
+
+/** Everything a change can affect: lists, counts, folders, tags, share links. */
 export function useRefreshAll() {
   const qc = useQueryClient();
   return () => {
@@ -32,6 +35,7 @@ export function useRefreshAll() {
     void qc.invalidateQueries({ queryKey: keys.counts });
     void qc.invalidateQueries({ queryKey: keys.folders });
     void qc.invalidateQueries({ queryKey: keys.tags });
+    void qc.invalidateQueries({ queryKey: ['shares'] });
   };
 }
 

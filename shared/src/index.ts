@@ -170,6 +170,53 @@ export interface Clip {
   expiresAt: string;
 }
 
+export const shareLifetimeSchema = z.enum(['1h', '1d', '7d', 'never']);
+export type ShareLifetime = z.infer<typeof shareLifetimeSchema>;
+
+export const shareInputSchema = z.object({
+  lifetime: shareLifetimeSchema.default('7d'),
+  oneTime: z.boolean().default(false),
+});
+export type ShareInput = z.input<typeof shareInputSchema>;
+
+export const sharePatchSchema = z
+  .object({ lifetime: shareLifetimeSchema.optional(), oneTime: z.boolean().optional() })
+  .refine((v) => v.lifetime !== undefined || v.oneTime !== undefined, 'Nothing to change');
+export type SharePatch = z.infer<typeof sharePatchSchema>;
+
+/** A share link as its owner sees it. */
+export interface ShareLink {
+  id: string;
+  itemId: string;
+  itemTitle: string;
+  itemType: ItemType;
+  folderPath: string | null;
+  /** "/s/<token>". Null if this server can no longer rebuild it (its key file changed). */
+  path: string | null;
+  lifetime: ShareLifetime;
+  oneTime: boolean;
+  /** Past its time, or a one-time link that was opened. */
+  expired: boolean;
+  expiresAt: string | null;
+  viewCount: number;
+  lastViewedAt: string | null;
+  createdAt: string;
+}
+
+/** Everything a guest gets. No ids, folder, device or account details. */
+export interface PublicShare {
+  title: string;
+  type: ItemType;
+  body: string;
+  blocks: { language: string; filename: string; code: string }[];
+  tags: string[];
+  updatedAt: string;
+  expiresAt: string | null;
+  oneTime: boolean;
+  /** The owner's display name, if one is set. */
+  sharedBy: string | null;
+}
+
 export function untitled(item: { title: string; type: ItemType }): string {
   return item.title.trim() || (item.type === 'snippet' ? 'Untitled snippet' : 'Untitled note');
 }

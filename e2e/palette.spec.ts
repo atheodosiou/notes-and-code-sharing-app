@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clipboard, createItem } from './helpers';
+import { clipboard, createItem, toast } from './helpers';
 
 test.beforeAll(async ({ request }) => {
   await createItem(request, { type: 'note', title: 'Palette note', body: 'about zebras' });
@@ -21,7 +21,7 @@ test('Enter copies a snippet, Ctrl Enter opens it', async ({ page }) => {
   await expect(palette.getByText('1 result')).toBeVisible();
   await expect(palette.getByRole('option', { name: /Palette snippet/ })).toContainText('Enter to copy');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Copied to clipboard')).toBeVisible();
+  await expect(toast(page, 'Copied to clipboard')).toBeVisible();
   await expect(palette).toBeHidden();
   expect(await clipboard(page)).toBe('echo from-the-palette');
 

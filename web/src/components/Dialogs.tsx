@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { LIMITS, type Folder } from '@notes/shared';
 import { flattenFolders } from '../lib/folders';
 
-function Shell({ title, description, children, onClose }: { title: string; description?: ReactNode; children: ReactNode; onClose: () => void }) {
+export function ModalShell({ title, description, children, onClose }: { title: string; description?: ReactNode; children: ReactNode; onClose: () => void }) {
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
@@ -60,7 +60,7 @@ export function FolderDialog({
   };
 
   return (
-    <Shell title={renaming ? 'Rename folder' : 'New folder'} onClose={onClose}>
+    <ModalShell title={renaming ? 'Rename folder' : 'New folder'} onClose={onClose}>
       <form className="dialog__body" onSubmit={submit}>
         <label className="field">
           <span className="field__label">Name</span>
@@ -89,7 +89,7 @@ export function FolderDialog({
           </button>
         </div>
       </form>
-    </Shell>
+    </ModalShell>
   );
 }
 
@@ -115,7 +115,7 @@ export function MoveDialog({
   const rows: { id: string | null; name: string; depth: number }[] = [{ id: null, name: 'No folder', depth: 0 }, ...nodes];
 
   return (
-    <Shell title={`Move “${title}”`} onClose={onClose}>
+    <ModalShell title={`Move “${title}”`} onClose={onClose}>
       <form
         className="dialog__body"
         onSubmit={async (e) => {
@@ -150,7 +150,7 @@ export function MoveDialog({
           </button>
         </div>
       </form>
-    </Shell>
+    </ModalShell>
   );
 }
 
@@ -209,7 +209,7 @@ export function DeviceDialog({ current, onSave, onClose }: { current: string; on
   const [name, setName] = useState(current);
   useEffect(() => setName(current), [current]);
   return (
-    <Shell title="Name this device" description="Each edit shows where it was made, so you can tell work and home apart." onClose={onClose}>
+    <ModalShell title="Name this device" description="Each edit shows where it was made, so you can tell work and home apart." onClose={onClose}>
       <form
         className="dialog__body"
         onSubmit={(e) => {
@@ -231,7 +231,7 @@ export function DeviceDialog({ current, onSave, onClose }: { current: string; on
           </button>
         </div>
       </form>
-    </Shell>
+    </ModalShell>
   );
 }
 

@@ -163,3 +163,27 @@ export const clips = sqliteTable(
   },
   (t) => [index('clips_user_idx').on(t.userId, t.createdAt)],
 );
+
+/** Read-only links to one item. */
+export const shareLinks = sqliteTable(
+  'share_links',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    /** SHA-256 of the token in the URL. The token itself is never stored. */
+    token: text('token').notNull().unique(),
+    lifetime: text('lifetime', { enum: ['1h', '1d', '7d', 'never'] }).notNull(),
+    expiresAt: ts('expires_at'),
+    oneTime: integer('one_time', { mode: 'boolean' }).notNull().default(false),
+    viewCount: integer('view_count').notNull().default(0),
+    lastViewedAt: ts('last_viewed_at'),
+    createdAt: ts('created_at').notNull().default(now),
+    revokedAt: ts('revoked_at'),
+  },
+  (t) => [index('share_links_user_idx').on(t.userId, t.createdAt), index('share_links_item_idx').on(t.itemId)],
+);

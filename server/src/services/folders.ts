@@ -5,6 +5,7 @@ import { folderInputSchema, folderPatchSchema } from '@notes/shared';
 import type { DB } from '../db/client.js';
 import { folders, items } from '../db/schema.js';
 import { badRequest, notFound } from './errors.js';
+import { revokeLinksForItems } from './shareRevoke.js';
 
 type Row = typeof folders.$inferSelect;
 
@@ -135,6 +136,7 @@ export function deleteFolder(db: DB, userId: string, id: string): { trashed: num
         .where(eq(items.id, it.id))
         .run();
     }
+    revokeLinksForItems(tx, inside.map((i) => i.id));
     // Items already in Trash keep their folder path; the folder link is cleared by the FK.
     tx.delete(folders).where(and(eq(folders.userId, userId), inArray(folders.id, ids))).run();
     return { trashed: inside.length };

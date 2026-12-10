@@ -15,6 +15,7 @@ import type { DB } from '../db/client.js';
 import { itemTags, items, tags } from '../db/schema.js';
 import { notFound } from './errors.js';
 import { assertFolder, descendantIds, folderPaths, folderRows } from './folders.js';
+import { revokeLinksForItems } from './shareRevoke.js';
 import { indexItem, searchIds, unindexItems } from './search.js';
 
 type Row = typeof items.$inferSelect;
@@ -262,7 +263,10 @@ export function trashItem(db: DB, userId: string, id: string): Item {
   if (!row) throw notFound('Item not found');
   if (!row.deletedAt) {
     const path = row.folderId ? (folderPaths(folderRows(db, userId)).get(row.folderId) ?? null) : null;
-    db.update(items).set({ deletedAt: new Date(), deletedFolderPath: path }).where(eq(items.id, id)).run();
+    db.transaction((tx) => {
+      tx.update(items).set({ deletedAt: new Date(), deletedFolderPath: path }).where(eq(items.id, id)).run();
+      revokeLinksForItems(tx, [id]);
+    });
   }
   return getItem(db, userId, id);
 }

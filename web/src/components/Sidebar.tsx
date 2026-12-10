@@ -8,6 +8,7 @@ import {
   FileText,
   Folder as FolderIcon,
   Layers,
+  Link2,
   Moon,
   MoreHorizontal,
   Pin,
@@ -188,6 +189,12 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
           <span className="nav-row__label">Quick paste</span>
           {!onPaste && newClips > 0 && <span className="nav-row__new">{newClips} new</span>}
         </Link>
+        {variant === 'page' && (
+          <Link to="/shared" className="nav-row">
+            <Link2 size={19} aria-hidden />
+            <span className="nav-row__label">Shared links</span>
+          </Link>
+        )}
         {variant === 'page' && (
           <Link to="/trash" className="nav-row">
             <Trash2 size={19} aria-hidden />
