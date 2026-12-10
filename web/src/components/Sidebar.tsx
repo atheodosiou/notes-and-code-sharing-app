@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
@@ -69,13 +69,13 @@ export function NewMenu({ folderId, className = 'btn btn--primary btn--block' }:
   );
 }
 
-export function SearchBox({ autoFocusKey = true }: { autoFocusKey?: boolean }) {
+/** `shortcut`: show the Ctrl K hint (desktop). The key itself opens the command palette. */
+export function SearchBox({ shortcut = true }: { shortcut?: boolean }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [value, setValue] = useState(params.get('q') ?? '');
   const debounced = useDebounced(value, 200);
-  const ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const current = params.get('q') ?? '';
@@ -92,29 +92,15 @@ export function SearchBox({ autoFocusKey = true }: { autoFocusKey?: boolean }) {
   // Keep the box in step when the URL changes (Back, clicking a tag).
   useEffect(() => setValue(params.get('q') ?? ''), [params]);
 
-  useEffect(() => {
-    if (!autoFocusKey) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        ref.current?.focus();
-        ref.current?.select();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [autoFocusKey]);
-
   return (
     <label className="search">
       <Search size={16} aria-hidden />
       <input
-        ref={ref}
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && setValue('')}
-        placeholder={autoFocusKey ? 'Search… (Ctrl K)' : 'Search notes and code'}
+        placeholder={shortcut ? 'Search… (Ctrl K)' : 'Search notes and code'}
         aria-label="Search notes and code"
       />
     </label>

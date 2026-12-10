@@ -74,7 +74,7 @@ function MobileHeader({ title }: { title: string }) {
           {theme.dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
         </button>
       </div>
-      <SearchBox autoFocusKey={false} />
+      <SearchBox shortcut={false} />
     </div>
   );
 }

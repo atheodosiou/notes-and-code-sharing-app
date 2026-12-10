@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { CommandPalette } from './components/CommandPalette';
 import { useMe } from './lib/queries';
 import { BrowsePage } from './pages/BrowsePage';
 import { EditorPage } from './pages/EditorPage';
@@ -7,6 +8,13 @@ import { QuickPastePage } from './pages/QuickPastePage';
 import { Shell } from './pages/Shell';
 import { TrashPage } from './pages/TrashPage';
 import type { ApiError } from './lib/api';
+
+/** A fresh editor for every visit, so one item's text never carries into another. */
+function Editor() {
+  const { id } = useParams();
+  const { key } = useLocation();
+  return <EditorPage key={`${id ?? 'new'}:${key}`} />;
+}
 
 export function App() {
   const me = useMe();
@@ -27,15 +35,18 @@ export function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<Shell />} />
-      <Route path="/i/:id" element={<Shell />} />
-      <Route path="/i/:id/edit" element={<EditorPage />} />
-      <Route path="/new" element={<EditorPage />} />
-      <Route path="/paste" element={<QuickPastePage />} />
-      <Route path="/trash" element={<TrashPage />} />
-      <Route path="/browse" element={<BrowsePage />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<Shell />} />
+        <Route path="/i/:id" element={<Shell />} />
+        <Route path="/i/:id/edit" element={<Editor />} />
+        <Route path="/new" element={<Editor />} />
+        <Route path="/paste" element={<QuickPastePage />} />
+        <Route path="/trash" element={<TrashPage />} />
+        <Route path="/browse" element={<BrowsePage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      <CommandPalette />
+    </>
   );
 }
