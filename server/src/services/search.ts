@@ -1,0 +1,53 @@
+import type { Block } from '@notes/shared';
+import type { DB } from '../db/client.js';
+
+type Tx = Pick<DB, '$client'>;
+
+/** Replaces the search entry of one item. */
+export function indexItem(
+  db: Tx,
+  item: { id: string; title: string; body: string; blocks: Block[] },
+  tags: string[],
+): void {
+  const code = item.blocks.map((b) => `${b.filename}\n${b.code}`).join('\n');
+  const c = db.$client;
+  c.prepare('DELETE FROM items_fts WHERE item_id = ?').run(item.id);
+  c.prepare('INSERT INTO items_fts (item_id, title, body, code, tags) VALUES (?, ?, ?, ?, ?)').run(
+    item.id,
+    item.title,
+    item.body,
+    code,
+    tags.join(' '),
+  );
+}
+
+export function unindexItems(db: Tx, ids: string[]): void {
+  if (ids.length === 0) return;
+  const stmt = db.$client.prepare('DELETE FROM items_fts WHERE item_id = ?');
+  for (const id of ids) stmt.run(id);
+}
+
+/**
+ * Turns what the user typed into a safe FTS5 query: every word must match,
+ * the last part of each word may be unfinished ("dock" finds "docker").
+ * Returns null when there is nothing to search for.
+ */
+export function toFtsQuery(q: string): string | null {
+  const words = q
+    .normalize('NFKC')
+    .split(/[^\p{L}\p{N}_]+/u)
+    .filter(Boolean)
+    .slice(0, 12);
+  if (words.length === 0) return null;
+  return words.map((w) => `"${w}"*`).join(' ');
+}
+
+/** Item ids that match, best match first. */
+export function searchIds(db: Tx, q: string, limit = 300): string[] | null {
+  const fts = toFtsQuery(q);
+  if (!fts) return null;
+  const rows = db.$client
+    .prepare('SELECT item_id FROM items_fts WHERE items_fts MATCH ? ORDER BY rank LIMIT ?')
+    .all(fts, limit) as { item_id: string }[];
+  return rows.map((r) => r.item_id);
+}
