@@ -9,7 +9,7 @@ services:
     volumes:
       - notes-data:/data
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${APP_PORT:-3300}:3000"
 
 volumes:
   # The database, the nightly backups and the app's secrets live here.
