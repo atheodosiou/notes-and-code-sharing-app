@@ -18,7 +18,12 @@ on another device. Plus:
   their name and wait until you let them in. They can edit or only watch. Save
   the result as a new snippet or back into the original.
 
-**Next phases:** settings and export, then in-app logins (Google,
+- **Settings**: theme, text size, editor defaults, and how long share links,
+  clips and Trash last. Kept per user, the same on every device.
+- **Export and import**: everything as a Markdown `.zip` or as JSON; import
+  that JSON or any `.md` files.
+
+**Next phase:** in-app logins (Google,
 GitHub, ...) and the privacy work.
 
 ---
@@ -153,7 +158,13 @@ shared/   Types and validation (zod) used by both.
   (rename it in the sidebar footer, e.g. "Work laptop").
 - **Drafts**: while you type, the editor keeps a draft in the browser. Closing
   the tab or losing the network loses nothing.
-- **Trash**: deleted items stay 30 days, then a nightly job removes them.
+- **Trash**: deleted items stay 30 days (7 or 90 in Settings), then a nightly
+  job removes them.
+- **Export**: holds folders and items. Trash, clips, share links and live
+  sessions are left out. It is not a replacement for the database backups.
+  Import only adds: importing the same file twice gives two copies of each item.
+  A `.zip` cannot be imported as it is; unpack it and choose the `.md` files
+  (folders are only restored from JSON).
 - **Share links**: the address holds a 32-character token made from the link's id
   and `share.key`. The database stores only its SHA-256 hash. The public API
   returns the title, text, code, tags, dates and your display name, nothing else,
