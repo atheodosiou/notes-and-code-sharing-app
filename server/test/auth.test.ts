@@ -57,7 +57,7 @@ describe('accounts', () => {
 
   it('needs the emailed link before the first sign-in', async () => {
     expect((await signUp('maria@example.com')).statusCode).toBe(200);
-    expect(mail.at(-1)).toMatchObject({ to: 'maria@example.com', subject: 'Activate your Notes account' });
+    expect(mail.at(-1)).toMatchObject({ to: 'maria@example.com', subject: 'Activate your Byteferry account' });
     const early = await signIn('maria@example.com');
     expect(early.statusCode).toBe(403);
     expect(early.json().code).toBe('EMAIL_NOT_VERIFIED');
@@ -73,7 +73,7 @@ describe('accounts', () => {
     await member('maria@example.com');
     const again = await signUp('maria@example.com', 'Somebody else', 'another long password');
     expect(again.statusCode).toBe(200);
-    expect(mail.at(-1)!.subject).toBe('You already have a Notes account');
+    expect(mail.at(-1)!.subject).toBe('You already have a Byteferry account');
     expect((await signIn('maria@example.com', 'another long password')).statusCode).toBe(401);
   });
 
@@ -91,7 +91,7 @@ describe('accounts', () => {
   it('resets a forgotten password and signs every device out', async () => {
     const old = await member('maria@example.com');
     await call('POST', '/api/auth/request-password-reset', { email: 'maria@example.com', redirectTo: '/reset-password' });
-    expect(mail.at(-1)!.subject).toBe('Reset your Notes password');
+    expect(mail.at(-1)!.subject).toBe('Reset your Byteferry password');
     const link = await follow();
     const token = new URL(link.headers.location as string, APP).searchParams.get('token');
     expect((await call('POST', '/api/auth/reset-password', { token, newPassword: 'the new long password' })).statusCode).toBe(200);

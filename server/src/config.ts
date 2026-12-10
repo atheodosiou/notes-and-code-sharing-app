@@ -19,7 +19,7 @@ const envSchema = z
      */
     AUTH_MODE: z.enum(['accounts', 'dev']).default('accounts'),
     OWNER_EMAIL: z.string().email().default('me@localhost.dev'),
-    /** The address people open, e.g. https://notes.example.com. Used in emails and to check requests. */
+    /** The address people open, e.g. https://byteferry.example.com. Used in emails and to check requests. */
     APP_URL: z.string().default(''),
     /** Signs session cookies. Left empty, one is made and kept next to the database. */
     AUTH_SECRET: z.string().default(''),
@@ -34,12 +34,12 @@ const envSchema = z
   })
   .superRefine((env, ctx) => {
     const need = (key: string, message: string) => ctx.addIssue({ code: 'custom', path: [key], message });
-    if (env.APP_URL && !/^https?:\/\/[^/]+\/?$/.test(env.APP_URL)) need('APP_URL', 'Only the address, like https://notes.example.com');
+    if (env.APP_URL && !/^https?:\/\/[^/]+\/?$/.test(env.APP_URL)) need('APP_URL', 'Only the address, like https://byteferry.example.com');
     if (env.AUTH_SECRET && env.AUTH_SECRET.length < 32) need('AUTH_SECRET', 'At least 32 characters');
     if (env.AUTH_MODE === 'accounts' && env.NODE_ENV === 'production') {
       if (!env.APP_URL) need('APP_URL', 'Required');
       if (!env.RESEND_API_KEY) need('RESEND_API_KEY', 'Required: without it nobody can activate an account');
-      if (!env.MAIL_FROM) need('MAIL_FROM', 'Required, like Notes <notes@example.com>');
+      if (!env.MAIL_FROM) need('MAIL_FROM', 'Required, like Byteferry <hello@example.com>');
     }
   })
   .transform((env) => ({ ...env, APP_URL: (env.APP_URL || 'http://localhost:5173').replace(/\/$/, '') }));

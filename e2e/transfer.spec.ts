@@ -11,7 +11,7 @@ test('export, then import files', async ({ page, request }) => {
     return { name: file.suggestedFilename(), data: fs.readFileSync(await file.path()) };
   };
   const json = await download('JSON');
-  expect(json.name).toMatch(/^notes-.*\.json$/);
+  expect(json.name).toMatch(/^byteferry-.*\.json$/);
   expect(json.data.toString()).toContain('Export me');
   const zip = await download('Markdown .zip');
   expect(zip.name).toMatch(/\.zip$/);

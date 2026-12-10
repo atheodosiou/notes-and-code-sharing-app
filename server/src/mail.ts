@@ -24,7 +24,7 @@ export function createMailer(config: Config): Mailer {
       method: 'POST',
       headers: { Authorization: `Bearer ${config.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: config.MAIL_FROM || 'Notes <onboarding@resend.dev>',
+        from: config.MAIL_FROM || 'Byteferry <onboarding@resend.dev>',
         to: [to],
         subject,
         text: `${text}\n\n${action.url}\n\nIf this was not you, ignore this email.`,

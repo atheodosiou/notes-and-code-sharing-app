@@ -1,4 +1,4 @@
-# Notes
+# Byteferry
 
 Private notes and code snippets you can reach from work and from home.
 One small app on your own VM, behind nginx. Anyone can create an account and
@@ -77,7 +77,7 @@ You need: a VM with Docker and nginx, a (sub)domain pointing at it, and a free
    ```
 
 4. **nginx**: copy `deploy/nginx.conf`, change the name, get a certificate
-   (`certbot --nginx -d notes.example.com`) and reload.
+   (`certbot --nginx -d byteferry.theodosiou.me`) and reload.
 5. Open your address and create your account.
 
 `deploy/nginx.conf` is set up for a name behind Cloudflare's proxy (it reads

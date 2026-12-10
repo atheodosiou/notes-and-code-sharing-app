@@ -19,7 +19,7 @@ export function exportData(db: DB, userId: string, now = new Date()): NotesExpor
     .orderBy(asc(items.createdAt))
     .all();
   return {
-    app: 'notes',
+    app: 'byteferry',
     version: 1,
     exportedAt: now.toISOString(),
     folders: folderRows(db, userId).map((f) => ({ id: f.id, name: f.name, parentId: f.parentId })),
@@ -102,7 +102,7 @@ export const importSchema = z.object({
 });
 
 const exportSchema = z.object({
-  app: z.literal('notes'),
+  app: z.enum(['byteferry', 'notes']),
   version: z.literal(1),
   folders: z.array(z.object({ id: z.string(), name: z.string(), parentId: z.string().nullable() })).max(2000),
   items: z.array(z.record(z.unknown())).max(20_000),
@@ -211,7 +211,7 @@ export function importFiles(db: DB, userId: string, input: unknown, device: stri
     try {
       data = exportSchema.parse(JSON.parse(file.content));
     } catch {
-      result.skipped.push(`${file.name}: not a Notes export`);
+      result.skipped.push(`${file.name}: not a Byteferry export`);
       continue;
     }
 

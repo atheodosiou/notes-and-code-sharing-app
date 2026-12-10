@@ -60,11 +60,11 @@ export function createAccounts(db: DB, config: Config, mailer: Mailer, onDelete:
       revokeSessionsOnPasswordReset: true,
       // The page answers the same either way; the owner of the address is told.
       onExistingUserSignUp: async ({ user: u }) => {
-        send({ to: u.email, subject: 'You already have a Notes account', text: 'Someone tried to create an account with this address. If it was you, sign in or reset your password.', action: { label: 'Open Notes', url: `${config.APP_URL}/login` } });
+        send({ to: u.email, subject: 'You already have a Byteferry account', text: 'Someone tried to create an account with this address. If it was you, sign in or reset your password.', action: { label: 'Open Byteferry', url: `${config.APP_URL}/login` } });
       },
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user: u, url }) => {
-        send({ to: u.email, subject: 'Reset your Notes password', text: 'Choose a new password. The link works for one hour.', action: { label: 'Choose a new password', url } });
+        send({ to: u.email, subject: 'Reset your Byteferry password', text: 'Choose a new password. The link works for one hour.', action: { label: 'Choose a new password', url } });
       },
     },
     emailVerification: {
@@ -74,7 +74,7 @@ export function createAccounts(db: DB, config: Config, mailer: Mailer, onDelete:
       autoSignInAfterVerification: true,
       expiresIn: 24 * 60 * 60,
       sendVerificationEmail: async ({ user: u, url }) => {
-        send({ to: u.email, subject: 'Activate your Notes account', text: 'Confirm that this address is yours. The link works for 24 hours.', action: { label: 'Activate my account', url } });
+        send({ to: u.email, subject: 'Activate your Byteferry account', text: 'Confirm that this address is yours. The link works for 24 hours.', action: { label: 'Activate my account', url } });
       },
     },
     socialProviders:

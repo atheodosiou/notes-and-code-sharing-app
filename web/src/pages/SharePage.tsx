@@ -31,7 +31,7 @@ export function SharePage() {
           <div className="brand__mark" aria-hidden>
             <Code2 size={18} strokeWidth={2.2} />
           </div>
-          <span className="brand__name">Notes</span>
+          <span className="brand__name">Byteferry</span>
         </div>
         <span className="pill">Shared · read-only</span>
       </header>

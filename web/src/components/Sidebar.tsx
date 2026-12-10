@@ -173,7 +173,7 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
               <Code2 size={18} strokeWidth={2.2} />
             </div>
             <div className="brand__text">
-              <span className="brand__name">Notes</span>
+              <span className="brand__name">Byteferry</span>
               <span className="brand__host">{window.location.host}</span>
             </div>
           </div>

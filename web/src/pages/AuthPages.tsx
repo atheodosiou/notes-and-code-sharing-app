@@ -14,7 +14,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
           <div className="brand__mark" aria-hidden>
             <Code2 size={18} strokeWidth={2.2} />
           </div>
-          <span className="brand__name">Notes</span>
+          <span className="brand__name">Byteferry</span>
         </div>
         <h1 className="auth__title">{title}</h1>
         {children}

@@ -332,7 +332,7 @@ export const clipHoursLabel = (hours: number) => (hours === 1 ? '1 hour' : hours
 /* ---------------- export and import ---------------- */
 
 export interface NotesExport {
-  app: 'notes';
+  app: 'byteferry';
   version: 1;
   exportedAt: string;
   folders: { id: string; name: string; parentId: string | null }[];

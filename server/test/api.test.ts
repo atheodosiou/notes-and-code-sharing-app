@@ -175,7 +175,7 @@ describe('backups', () => {
     for (let i = 0; i < 4; i++) await backupDb(live, out, 3, new Date(Date.UTC(2026, 0, i + 1)));
     const files = fs.readdirSync(out).sort();
     expect(files).toHaveLength(3);
-    expect(files[0]).toBe('notes-2026-01-02-00-00-00.db');
+    expect(files[0]).toBe('byteferry-2026-01-02-00-00-00.db');
     const copy = openDb(path.join(out, files[2]!));
     expect(copy.$client.prepare('SELECT title FROM items').get()).toEqual({ title: 'Keep me' });
     copy.$client.close();

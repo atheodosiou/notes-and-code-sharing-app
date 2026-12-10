@@ -158,7 +158,7 @@ export async function buildApp(db: DB, config: Config, mailer: Mailer = createMa
   app.get<{ Querystring: { format?: string } }>('/api/export', async (req, reply) => {
     const data = exportData(db, uid(req));
     const zip = req.query.format === 'zip';
-    reply.header('Content-Disposition', `attachment; filename="notes-${data.exportedAt.slice(0, 10)}.${zip ? 'zip' : 'json'}"`);
+    reply.header('Content-Disposition', `attachment; filename="byteferry-${data.exportedAt.slice(0, 10)}.${zip ? 'zip' : 'json'}"`);
     reply.header('Cache-Control', 'no-store');
     return zip ? reply.type('application/zip').send(exportZip(data)) : data;
   });

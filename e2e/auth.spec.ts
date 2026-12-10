@@ -73,7 +73,7 @@ test('sign up, activate, sign out, reset the password and delete the account', a
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 
   // The link activates the account and signs in.
-  await page.goto(await emailedLink('Activate your Notes account'));
+  await page.goto(await emailedLink('Activate your Byteferry account'));
   await expect(page).toHaveURL(`${base}/`);
   await expect(page.getByRole('link', { name: /Maria Papadopoulou/ })).toContainText('MP');
   await shoot(page, 'home');
@@ -89,7 +89,7 @@ test('sign up, activate, sign out, reset the password and delete the account', a
   await expect(page.getByRole('heading', { name: 'Forgot password' })).toBeVisible();
   await page.getByLabel('Email').fill('maria@example.com');
   await page.getByRole('button', { name: 'Send the link' }).click();
-  await page.goto(await emailedLink('Reset your Notes password'));
+  await page.goto(await emailedLink('Reset your Byteferry password'));
   await page.getByLabel('New password').fill('another long password');
   await page.getByRole('button', { name: 'Save password' }).click();
   await page.getByRole('link', { name: 'Sign in' }).click();

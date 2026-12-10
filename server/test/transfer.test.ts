@@ -55,7 +55,7 @@ describe('export and import', () => {
   it('exports JSON without Trash, as a download', async () => {
     await fill();
     const res = await api('GET', '/api/export?format=json');
-    expect(res.headers['content-disposition']).toMatch(/attachment; filename="notes-\d{4}-\d\d-\d\d\.json"/);
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="byteferry-\d{4}-\d\d-\d\d\.json"/);
     expect((res.json() as NotesExport).items.map((i) => i.title)).toEqual(['Deploy: prod/web?', 'Plain']);
   });
 

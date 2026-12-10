@@ -9,11 +9,11 @@ import type { DB } from './db/client.js';
 export async function backupDb(db: DB, dir: string, keep = 14, now = new Date()): Promise<string> {
   fs.mkdirSync(dir, { recursive: true });
   const stamp = now.toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  const file = path.join(dir, `notes-${stamp}.db`);
+  const file = path.join(dir, `byteferry-${stamp}.db`);
   await db.$client.backup(file);
   const old = fs
     .readdirSync(dir)
-    .filter((f) => /^notes-.*\.db$/.test(f))
+    .filter((f) => /^byteferry-.*\.db$/.test(f))
     .sort()
     .reverse()
     .slice(keep);
