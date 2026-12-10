@@ -10,6 +10,7 @@ import { useListQuery } from '../lib/hooks';
 import { keys, useFolders, useItem, usePatchItem, useRefreshAll } from '../lib/queries';
 import { ago } from '../lib/time';
 import { CodeBlock } from './CodeBlock';
+import { LiveButton } from './LiveButton';
 import { ConfirmDialog, FolderDialog, MoveDialog } from './Dialogs';
 import { Markdown } from './Markdown';
 import { ShareDialog } from './ShareDialog';
@@ -105,6 +106,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
               Share
             </button>
           )}
+          <LiveButton item={item} mobile={mobile} />
           {!mobile && (
             <Link to={`/i/${item.id}/edit${search}`} className="btn">
               <Pencil size={15} aria-hidden />

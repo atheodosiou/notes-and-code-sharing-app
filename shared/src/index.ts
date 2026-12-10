@@ -220,3 +220,76 @@ export interface PublicShare {
 export function untitled(item: { title: string; type: ItemType }): string {
   return item.title.trim() || (item.type === 'snippet' ? 'Untitled snippet' : 'Untitled note');
 }
+
+/* ---------------- live sessions ---------------- */
+
+/** A session nobody touched for this long is removed. */
+export const LIVE_IDLE_DAYS = 7;
+export const LIVE_MAX_GUESTS = 20;
+/** The WebSocket address. Under /api/public so guests can reach it. */
+export const LIVE_WS_PATH = '/api/public/live/ws';
+/** Name of the shared text inside the Yjs document. */
+export const LIVE_TEXT = 'code';
+
+export const liveInputSchema = z.object({
+  /** Start from this item; without it the session starts empty. */
+  itemId: z.string().max(40).optional(),
+  /** Which code block of a snippet; the first one when left out. */
+  blockId: z.string().max(32).optional(),
+});
+export type LiveInput = z.input<typeof liveInputSchema>;
+
+export const livePatchSchema = z.object({
+  title: z.string().trim().max(LIMITS.title).optional(),
+  language: z.string().max(40).optional(),
+  guestsCanEdit: z.boolean().optional(),
+});
+export type LivePatch = z.input<typeof livePatchSchema>;
+
+export const liveGuestActionSchema = z.object({ action: z.enum(['approve', 'deny', 'remove']) });
+export type LiveGuestAction = z.infer<typeof liveGuestActionSchema>['action'];
+
+export const liveJoinSchema = z.object({ name: z.string().trim().min(1, 'Type your name').max(40) });
+
+export const liveSaveSchema = z.object({
+  to: z.enum(['new', 'original']),
+  /** Overwrite the original although it changed after the session started. */
+  force: z.boolean().default(false),
+});
+export type LiveSave = z.input<typeof liveSaveSchema>;
+
+export type LiveGuestStatus = 'pending' | 'approved' | 'denied';
+
+export interface LiveGuest {
+  id: string;
+  name: string;
+  status: LiveGuestStatus;
+  online: boolean;
+}
+
+export interface LiveSession {
+  id: string;
+  title: string;
+  language: string;
+  guestsCanEdit: boolean;
+  /** The item it started from, while that item still exists. */
+  source: { itemId: string; title: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LiveSessionDetail extends LiveSession {
+  guests: LiveGuest[];
+}
+
+/** What a guest may know about their own request. */
+export interface LiveGuestView {
+  status: LiveGuestStatus;
+  /** Filled in only once the host lets the guest in. */
+  title?: string;
+  language?: string;
+  canEdit?: boolean;
+}
+
+/** Sent by the server to everyone in a session. */
+export type LiveMessage = { type: 'meta'; title: string; language: string; canEdit: boolean } | { type: 'ended' };

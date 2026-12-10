@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 const ts = (name: string) => integer(name, { mode: 'timestamp_ms' });
@@ -186,4 +186,29 @@ export const shareLinks = sqliteTable(
     revokedAt: ts('revoked_at'),
   },
   (t) => [index('share_links_user_idx').on(t.userId, t.createdAt), index('share_links_item_idx').on(t.itemId)],
+);
+
+/** Live sessions: one shared piece of code that several people edit at once. */
+export const liveSessions = sqliteTable(
+  'live_sessions',
+  {
+    /** Long and random: it is the address guests are given. */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull().default(''),
+    language: text('language').notNull().default('Plain text'),
+    guestsCanEdit: integer('guests_can_edit', { mode: 'boolean' }).notNull().default(true),
+    sourceItemId: text('source_item_id').references(() => items.id, { onDelete: 'set null' }),
+    /** The code block it came from; null means the item's text. */
+    sourceBlockId: text('source_block_id'),
+    /** The item's version when the session started, to spot changes before saving back. */
+    sourceVersion: integer('source_version'),
+    /** The Yjs document. */
+    state: blob('state', { mode: 'buffer' }).notNull(),
+    createdAt: ts('created_at').notNull().default(now),
+    updatedAt: ts('updated_at').notNull().default(now),
+  },
+  (t) => [index('live_sessions_user_idx').on(t.userId, t.updatedAt)],
 );

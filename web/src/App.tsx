@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { CommandPalette } from './components/CommandPalette';
 import { useMe } from './lib/queries';
@@ -10,6 +11,13 @@ import { SharePage } from './pages/SharePage';
 import { Shell } from './pages/Shell';
 import { TrashPage } from './pages/TrashPage';
 import type { ApiError } from './lib/api';
+
+// The live editor brings its own sizeable libraries: loaded only when used.
+const LiveGuestPage = lazy(() => import('./pages/LiveGuestPage').then((m) => ({ default: m.LiveGuestPage })));
+const LiveHostPage = lazy(() => import('./pages/LiveHostPage').then((m) => ({ default: m.LiveHostPage })));
+const LiveListPage = lazy(() => import('./pages/LiveListPage').then((m) => ({ default: m.LiveListPage })));
+
+const loading = <div className="page" aria-busy="true" />;
 
 /** A fresh editor for every visit, so one item's text never carries into another. */
 function Editor() {
@@ -26,6 +34,14 @@ export function App() {
       <Routes>
         <Route path="/s/:token" element={<SharePage />} />
         <Route path="*" element={<SharePage />} />
+      </Routes>
+    );
+  }
+  if (pathname.startsWith('/live/')) {
+    return (
+      <Routes>
+        <Route path="/live/:id" element={<Suspense fallback={loading}><LiveGuestPage /></Suspense>} />
+        <Route path="*" element={<Suspense fallback={loading}><LiveGuestPage /></Suspense>} />
       </Routes>
     );
   }
@@ -59,6 +75,8 @@ function PrivateApp() {
         <Route path="/new" element={<Editor />} />
         <Route path="/paste" element={<QuickPastePage />} />
         <Route path="/shared" element={<SharedLinksPage />} />
+        <Route path="/sessions" element={<Suspense fallback={loading}><LiveListPage /></Suspense>} />
+        <Route path="/sessions/:id" element={<Suspense fallback={loading}><LiveHostPage /></Suspense>} />
         <Route path="/trash" element={<TrashPage />} />
         <Route path="/browse" element={<BrowsePage />} />
         <Route path="*" element={<NotFoundPage />} />

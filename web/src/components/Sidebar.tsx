@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Pin,
   Plus,
+  Radio,
   Search,
   Sun,
   Trash2,
@@ -188,6 +189,10 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
           <Zap size={variant === 'page' ? 19 : 16} aria-hidden />
           <span className="nav-row__label">Quick paste</span>
           {!onPaste && newClips > 0 && <span className="nav-row__new">{newClips} new</span>}
+        </Link>
+        <Link to="/sessions" className={location.pathname === '/sessions' ? 'nav-row is-on' : 'nav-row'} aria-current={location.pathname === '/sessions' ? 'page' : undefined}>
+          <Radio size={variant === 'page' ? 19 : 16} aria-hidden />
+          <span className="nav-row__label">Live sessions</span>
         </Link>
         {variant === 'page' && (
           <Link to="/shared" className="nav-row">

@@ -29,6 +29,13 @@
       "when": 1796921601178,
       "tag": "0003_share_links",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796936318348,
+      "tag": "0004_live_sessions",
+      "breakpoints": true
     }
   ]
 }

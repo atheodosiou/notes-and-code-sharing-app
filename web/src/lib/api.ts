@@ -10,6 +10,13 @@ import type {
   ItemSummary,
   ItemUpdate,
   ListQuery,
+  LiveGuestAction,
+  LiveGuestView,
+  LiveInput,
+  LivePatch,
+  LiveSave,
+  LiveSession,
+  LiveSessionDetail,
   Me,
   PublicShare,
   ShareInput,
@@ -35,7 +42,7 @@ export class ConflictError extends Error {
   }
 }
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, url: string, body?: unknown, extra?: Record<string, string>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -43,6 +50,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         'X-Device-Name': encodeURIComponent(getDeviceName()),
+        ...extra,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
@@ -93,6 +101,17 @@ export const api = {
   removeShare: (id: string) => request<void>('DELETE', `/api/shares/${id}`),
   stopAllShares: () => request<{ stopped: number }>('DELETE', '/api/shares'),
   publicShare: (token: string) => request<PublicShare>('GET', `/api/public/s/${encodeURIComponent(token)}`),
+
+  liveSessions: () => request<LiveSession[]>('GET', '/api/live'),
+  liveSession: (id: string) => request<LiveSessionDetail>('GET', `/api/live/${id}`),
+  startLive: (input: LiveInput) => request<LiveSession>('POST', '/api/live', input),
+  updateLive: (id: string, input: LivePatch) => request<LiveSession>('PATCH', `/api/live/${id}`, input),
+  liveTicket: (id: string) => request<{ token: string }>('POST', `/api/live/${id}/ticket`),
+  liveGuest: (id: string, guest: string, action: LiveGuestAction) => request<LiveSessionDetail>('POST', `/api/live/${id}/guests/${guest}`, { action }),
+  saveLive: (id: string, input: LiveSave) => request<Item>('POST', `/api/live/${id}/save`, input),
+  endLive: (id: string) => request<void>('DELETE', `/api/live/${id}`),
+  liveJoin: (id: string, name: string) => request<{ guestId: string; token: string }>('POST', `/api/public/live/${encodeURIComponent(id)}/join`, { name }),
+  liveMe: (id: string, token: string) => request<LiveGuestView>('GET', `/api/public/live/${encodeURIComponent(id)}/me`, undefined, { 'X-Guest-Token': token }),
 
   emptyTrash: () => request<{ deleted: number }>('DELETE', '/api/trash'),
 };

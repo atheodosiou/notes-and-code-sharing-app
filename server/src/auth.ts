@@ -49,7 +49,7 @@ export function upsertUserForAccount(
 }
 
 /** The only API routes that answer without a login. */
-const OPEN_ROUTES = ['/api/health', '/api/public/s/:token'];
+const OPEN_ROUTES = ['/api/health', '/api/public/s/:token', '/api/public/live/:id/join', '/api/public/live/:id/me'];
 
 export function registerAuth(app: FastifyInstance, db: DB, config: Config) {
   app.decorateRequest('user', null);

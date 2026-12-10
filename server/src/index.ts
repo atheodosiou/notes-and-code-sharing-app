@@ -5,6 +5,7 @@ import { loadConfig } from './config.js';
 import { openDb } from './db/client.js';
 import { purgeClips } from './services/clips.js';
 import { purgeTrash } from './services/items.js';
+import { purgeLive } from './services/live.js';
 
 const config = loadConfig();
 const db = openDb(config.DATABASE_PATH);
@@ -18,6 +19,8 @@ if (config.AUTH_MODE === 'dev' && config.NODE_ENV === 'production') {
 const purge = () => {
   const n = purgeTrash(db);
   if (n > 0) app.log.info({ removed: n }, 'Emptied old items from Trash');
+  const sessions = purgeLive(db);
+  if (sessions > 0) app.log.info({ removed: sessions }, 'Removed idle live sessions');
 };
 cron.schedule('15 3 * * *', purge);
 purge();

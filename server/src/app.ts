@@ -5,7 +5,17 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
-import { LIMITS, listQuerySchema, type ConflictBody, type Me } from '@notes/shared';
+import {
+  LIMITS,
+  listQuerySchema,
+  liveGuestActionSchema,
+  liveJoinSchema,
+  type ConflictBody,
+  type LiveSessionDetail,
+  type Me,
+} from '@notes/shared';
+import { createLiveHub } from './live/hub.js';
+import { createLive, deleteLive, getLive, listLive, ownLiveRow, saveLive, updateLive } from './services/live.js';
 import { registerAuth } from './auth.js';
 import type { Config } from './config.js';
 import type { DB } from './db/client.js';
@@ -100,7 +110,7 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
   // Shared pages are not for search engines, and must not leak their address.
   app.addHook('onSend', async (req, reply) => {
     const route = req.routeOptions.url ?? '';
-    if (req.url.startsWith('/s/') || route.startsWith('/api/public/')) {
+    if (req.url.startsWith('/s/') || req.url.startsWith('/live/') || route.startsWith('/api/public/')) {
       reply.header('X-Robots-Tag', 'noindex');
       reply.header('Referrer-Policy', 'no-referrer');
     }
@@ -176,7 +186,48 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
   });
   app.delete('/api/shares', async (req) => ({ stopped: revokeAllShares(db, uid(req)) }));
 
+  /* ---------------- live sessions ---------------- */
+  const live = createLiveHub(app, db);
+  const detail = (userId: string, id: string): LiveSessionDetail => ({ ...getLive(db, userId, id), guests: live.guests(id) });
+
+  app.get('/api/live', async (req) => listLive(db, uid(req)));
+  app.post('/api/live', async (req, reply) => reply.code(201).send(createLive(db, uid(req), req.body)));
+  app.get<IdParams>('/api/live/:id', async (req) => detail(uid(req), req.params.id));
+  app.patch<IdParams>('/api/live/:id', async (req) => {
+    const session = updateLive(db, uid(req), req.params.id, req.body);
+    live.changed(session);
+    return session;
+  });
+  app.post<IdParams>('/api/live/:id/ticket', async (req) => {
+    ownLiveRow(db, uid(req), req.params.id);
+    return { token: live.hostTicket(req.params.id) };
+  });
+  app.post<{ Params: { id: string; guest: string } }>('/api/live/:id/guests/:guest', async (req) => {
+    const { action } = liveGuestActionSchema.parse(req.body);
+    ownLiveRow(db, uid(req), req.params.id);
+    live.act(req.params.id, req.params.guest, action);
+    return detail(uid(req), req.params.id);
+  });
+  app.post<IdParams>('/api/live/:id/save', async (req) => {
+    const row = ownLiveRow(db, uid(req), req.params.id);
+    return saveLive(db, uid(req), req.params.id, live.text(row), req.body, deviceOf(req));
+  });
+  app.delete<IdParams>('/api/live/:id', async (req, reply) => {
+    deleteLive(db, uid(req), req.params.id);
+    live.end(req.params.id);
+    return reply.code(204).send();
+  });
+
   /* ---------------- public: no login ---------------- */
+  app.post<IdParams>('/api/public/live/:id/join', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { name } = liveJoinSchema.parse(req.body);
+    return reply.code(201).send(live.join(req.params.id, name));
+  });
+  // Waiting guests ask every two seconds.
+  app.get<IdParams>('/api/public/live/:id/me', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req) => {
+    const token = req.headers['x-guest-token'];
+    return live.guestView(req.params.id, typeof token === 'string' ? token : '');
+  });
   app.get<{ Params: { token: string } }>('/api/public/s/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) =>
     viewShare(db, req.params.token, config.SHARE_NAME),
   );

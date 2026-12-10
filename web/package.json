@@ -19,6 +19,7 @@
     "@codemirror/view": "^6.36.0",
     "@fontsource/inter": "^5.1.0",
     "@fontsource/jetbrains-mono": "^5.1.0",
+    "@hocuspocus/provider": "^4.10.0",
     "@lezer/highlight": "^1.2.0",
     "@radix-ui/react-alert-dialog": "^1.1.0",
     "@radix-ui/react-dialog": "^1.1.0",
@@ -35,7 +36,10 @@
     "react-markdown": "^10.0.0",
     "react-router-dom": "^7.1.0",
     "rehype-sanitize": "^6.0.0",
-    "remark-gfm": "^4.0.0"
+    "remark-gfm": "^4.0.0",
+    "y-codemirror.next": "^0.3.6",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@notes/shared": "workspace:*",
