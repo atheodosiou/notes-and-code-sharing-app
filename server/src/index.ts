@@ -3,6 +3,7 @@ import { buildApp } from './app.js';
 import { backupDb } from './backup.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db/client.js';
+import { purgeUnverified } from './accounts.js';
 import { purgeClips } from './services/clips.js';
 import { purgeTrash } from './services/items.js';
 import { purgeLive } from './services/live.js';
@@ -17,6 +18,8 @@ if (config.AUTH_MODE === 'dev' && config.NODE_ENV === 'production') {
 
 // Every night at 03:15: remove items that have been in Trash for 30 days.
 const purge = () => {
+  const stale = purgeUnverified(db);
+  if (stale) app.log.info(`Removed ${stale} accounts that were never activated`);
   const n = purgeTrash(db);
   if (n > 0) app.log.info({ removed: n }, 'Emptied old items from Trash');
   const sessions = purgeLive(db);

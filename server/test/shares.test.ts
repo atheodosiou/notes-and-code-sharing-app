@@ -13,7 +13,7 @@ let db: DB;
 let app: FastifyInstance;
 
 const config = (extra: Record<string, string> = {}) =>
-  loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent', SHARE_NAME: 'Alex', ...extra });
+  loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent', AUTH_MODE: 'dev', ...extra });
 
 beforeEach(async () => {
   db = openDb(':memory:');
@@ -57,7 +57,7 @@ describe('share links', () => {
     expect(Object.keys(body).sort()).toEqual(['blocks', 'body', 'expiresAt', 'oneTime', 'sharedBy', 'tags', 'title', 'type', 'updatedAt']);
     expect(body.title).toBe('Shared one');
     expect(body.blocks).toEqual([{ language: 'Shell', filename: 'a.sh', code: 'echo Shared one' }]);
-    expect(body.sharedBy).toBe('Alex');
+    expect(body.sharedBy).toBe('Owner');
     for (const secret of ['Other private item', 'Secret folder', item.id, folder.id, 'secret-block-id', 'localhost.dev']) {
       expect(res.body).not.toContain(secret);
     }
@@ -187,7 +187,7 @@ describe('share links', () => {
     expect(statuses.at(-1)).toBe(429);
   });
 
-  it('works without a login in cloudflare mode, while everything else stays closed', async () => {
+  it('works without a login when accounts are on, while everything else stays closed', async () => {
     const link = await share((await make()).id);
     // The same database and key file stand in for the running server.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notes-share-'));
@@ -195,10 +195,7 @@ describe('share links', () => {
       db,
       config({
         DATABASE_PATH: path.join(dir, 'x.db'),
-        AUTH_MODE: 'cloudflare',
-        CF_ACCESS_TEAM: 'example',
-        CF_ACCESS_AUD: 'aud',
-        ALLOWED_EMAILS: 'me@example.com',
+        AUTH_MODE: 'accounts',
       }),
     );
     expect((await cf.inject({ method: 'GET', url: `/api/public${link.path}` })).statusCode).toBe(200);

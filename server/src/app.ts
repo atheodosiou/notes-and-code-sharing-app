@@ -17,7 +17,9 @@ import {
 } from '@notes/shared';
 import { createLiveHub } from './live/hub.js';
 import { createLive, deleteLive, getLive, listLive, ownLiveRow, saveLive, updateLive } from './services/live.js';
-import { registerAuth } from './auth.js';
+import { createAccounts } from './accounts.js';
+import { registerAccountRoutes, registerAuth } from './auth.js';
+import { createMailer, type Mailer } from './mail.js';
 import type { Config } from './config.js';
 import type { DB } from './db/client.js';
 import { clearClips, createClip, listClips } from './services/clips.js';
@@ -32,6 +34,7 @@ import {
   updateShare,
   viewShare,
 } from './services/shares.js';
+import { storageUsed } from './services/quota.js';
 import { getSettings, saveSettings } from './services/settings.js';
 import { exportData, exportZip, importFiles } from './services/transfer.js';
 import { createFolder, deleteFolder, listFolders, updateFolder } from './services/folders.js';
@@ -70,7 +73,7 @@ export const hideToken = (url: string) => url.replace(/\/s\/[^/?#]+/, '/s/[hidde
 
 type IdParams = { Params: { id: string } };
 
-export async function buildApp(db: DB, config: Config): Promise<FastifyInstance> {
+export async function buildApp(db: DB, config: Config, mailer: Mailer = createMailer(config)): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
       config.NODE_ENV === 'test'
@@ -81,7 +84,8 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
               req: (req) => ({ method: req.method, url: hideToken(req.url), remoteAddress: req.ip }),
             },
           },
-    trustProxy: true,
+    // Only the proxies we know of may say who the visitor is.
+    trustProxy: (_address: string, hop: number) => hop < config.TRUST_PROXY,
     bodyLimit: 2 * 1024 * 1024,
   });
 
@@ -103,11 +107,15 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
   await app.register(rateLimit, {
     max: 600,
     timeWindow: '1 minute',
-    // Behind Cloudflare the visitor's address is in this header.
-    keyGenerator: (req) => (req.headers['cf-connecting-ip'] as string | undefined) ?? req.ip,
   });
 
-  registerAuth(app, db, config);
+  // Filled in further down, once the live sessions exist.
+  let endSessionsOf = (_userId: string) => {};
+  const accounts =
+    config.AUTH_MODE === 'accounts' ? createAccounts(db, config, mailer, (id) => endSessionsOf(id), (err) => app.log.error(err, 'Could not send email')) : null;
+  registerAuth(app, db, config, accounts);
+  if (accounts) registerAccountRoutes(app, config, accounts);
+  app.get('/api/auth-config', async () => ({ mode: config.AUTH_MODE, github: !!(config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET) }));
   const shareKey = loadShareKey(config.DATABASE_PATH);
 
   // Shared pages are not for search engines, and must not leak their address.
@@ -136,12 +144,13 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
 
   app.get('/api/me', async (req): Promise<Me> => {
     const u = req.user!;
-    return { id: u.id, email: u.email, name: u.name, authMode: config.AUTH_MODE };
+    return { id: u.id, email: u.email, name: u.name, image: u.image ?? null, authMode: config.AUTH_MODE };
   });
 
   app.get('/api/counts', async (req) => counts(db, uid(req)));
   app.get('/api/tags', async (req) => listTags(db, uid(req)));
 
+  app.get('/api/account/usage', async (req) => ({ used: storageUsed(db, uid(req)), limit: LIMITS.storage }));
   app.get('/api/settings', async (req) => getSettings(db, uid(req)));
   app.patch('/api/settings', async (req) => saveSettings(db, uid(req), req.body));
 
@@ -204,6 +213,7 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
 
   /* ---------------- live sessions ---------------- */
   const live = createLiveHub(app, db);
+  endSessionsOf = (userId) => listLive(db, userId).forEach((s) => live.end(s.id));
   const detail = (userId: string, id: string): LiveSessionDetail => ({ ...getLive(db, userId, id), guests: live.guests(id) });
 
   app.get('/api/live', async (req) => listLive(db, uid(req)));
@@ -245,7 +255,7 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
     return live.guestView(req.params.id, typeof token === 'string' ? token : '');
   });
   app.get<{ Params: { token: string } }>('/api/public/s/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) =>
-    viewShare(db, req.params.token, config.SHARE_NAME),
+    viewShare(db, req.params.token),
   );
 
   /* ---------------- web app ---------------- */

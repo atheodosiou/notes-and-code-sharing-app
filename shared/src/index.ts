@@ -11,6 +11,9 @@ export const LIMITS = {
   folderName: 80,
   deviceName: 60,
   clip: 200_000,
+  userName: 60,
+  /** Everything one account may store: text and code, in bytes. */
+  storage: 100 * 1024 * 1024,
 } as const;
 
 /** How long deleted items stay in Trash before they are removed for good. */
@@ -137,7 +140,8 @@ export interface Me {
   id: string;
   name: string | null;
   email: string;
-  authMode: 'dev' | 'cloudflare';
+  image: string | null;
+  authMode: 'accounts' | 'dev';
 }
 
 /** Body of a 409 response when the item changed somewhere else. */
@@ -344,3 +348,10 @@ export interface ImportResult {
 
 /** The largest import request, and so the largest set of files chosen at once. */
 export const IMPORT_MAX_BYTES = 50 * 1024 * 1024;
+
+export const PASSWORD_MIN = 10;
+
+export interface AuthConfig {
+  mode: 'accounts' | 'dev';
+  github: boolean;
+}

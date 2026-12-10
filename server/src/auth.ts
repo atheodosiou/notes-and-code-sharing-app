@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { and, eq } from 'drizzle-orm';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { nanoid } from 'nanoid';
+import type { Accounts } from './accounts.js';
 import type { Config } from './config.js';
 import type { DB } from './db/client.js';
 import { account, user } from './db/schema.js';
@@ -10,6 +10,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string | null;
+  image?: string | null;
 }
 
 declare module 'fastify' {
@@ -18,11 +19,7 @@ declare module 'fastify' {
   }
 }
 
-/**
- * Finds or creates the user for one provider login.
- * One user can have many accounts (one per provider). Phase 2 logins
- * (Google, GitHub, ...) end up here too, linked by verified email.
- */
+/** Finds or creates the user for one provider login. Used by dev mode and tests. */
 export function upsertUserForAccount(
   db: DB,
   input: { providerId: string; accountId: string; email: string; name?: string | null },
@@ -49,48 +46,31 @@ export function upsertUserForAccount(
 }
 
 /** The only API routes that answer without a login. */
-const OPEN_ROUTES = ['/api/health', '/api/public/s/:token', '/api/public/live/:id/join', '/api/public/live/:id/me'];
+const OPEN_ROUTES = ['/api/health', '/api/auth-config', '/api/auth/*', '/api/public/s/:token', '/api/public/live/:id/join', '/api/public/live/:id/me'];
 
-export function registerAuth(app: FastifyInstance, db: DB, config: Config) {
+/** The request as the web standard Request that Better Auth expects. */
+export function headersOf(req: FastifyRequest): Headers {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+  // Never what the browser claims: this is what the rate limits count by.
+  headers.set('x-client-ip', req.ip);
+  return headers;
+}
+
+export function registerAuth(app: FastifyInstance, db: DB, config: Config, accounts: Accounts | null) {
   app.decorateRequest('user', null);
-  const cache = new Map<string, AuthUser>();
+  let owner: AuthUser | undefined;
+  const origin = new URL(config.APP_URL).origin;
 
-  const jwks =
-    config.AUTH_MODE === 'cloudflare'
-      ? createRemoteJWKSet(new URL(`https://${config.CF_ACCESS_TEAM}.cloudflareaccess.com/cdn-cgi/access/certs`))
-      : null;
-
-  async function resolve(req: FastifyRequest): Promise<AuthUser | 'not_allowed' | null> {
-    if (config.AUTH_MODE === 'dev') {
-      const key = `dev:${config.OWNER_EMAIL}`;
-      let u = cache.get(key);
-      if (!u) {
-        u = upsertUserForAccount(db, { providerId: 'dev', accountId: config.OWNER_EMAIL, email: config.OWNER_EMAIL, name: 'Owner' });
-        cache.set(key, u);
-      }
-      return u;
+  async function resolve(req: FastifyRequest): Promise<AuthUser | null> {
+    if (!accounts) {
+      owner ??= upsertUserForAccount(db, { providerId: 'dev', accountId: config.OWNER_EMAIL, email: config.OWNER_EMAIL, name: 'Owner' });
+      return owner;
     }
-
-    const token = req.headers['cf-access-jwt-assertion'];
-    if (typeof token !== 'string' || !jwks) return null;
-    try {
-      const { payload } = await jwtVerify(token, jwks, {
-        issuer: `https://${config.CF_ACCESS_TEAM}.cloudflareaccess.com`,
-        audience: config.CF_ACCESS_AUD,
-      });
-      const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
-      if (!email || !payload.sub) return null;
-      if (!config.ALLOWED_EMAILS.includes(email)) return 'not_allowed';
-      const key = `cf:${payload.sub}`;
-      let u = cache.get(key);
-      if (!u) {
-        u = upsertUserForAccount(db, { providerId: 'cloudflare-access', accountId: payload.sub, email });
-        cache.set(key, u);
-      }
-      return u;
-    } catch {
-      return null;
-    }
+    const found = await accounts.api.getSession({ headers: headersOf(req) });
+    if (!found) return null;
+    const { id, email, name, image } = found.user;
+    return { id, email, name: name || null, image: image ?? null };
   }
 
   app.addHook('onRequest', async (req, reply) => {
@@ -99,9 +79,39 @@ export function registerAuth(app: FastifyInstance, db: DB, config: Config) {
     const route = req.routeOptions.url ?? '';
     if (!url.startsWith('/api/') && !route.startsWith('/api/')) return;
     if (OPEN_ROUTES.includes(route)) return;
+    // A cookie alone is not proof that our own page sent the request.
+    if (accounts && req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin && req.headers.origin !== origin) {
+      return reply.code(403).send({ error: 'bad_origin' });
+    }
     const result = await resolve(req);
-    if (result === 'not_allowed') return reply.code(403).send({ error: 'not_allowed' });
     if (!result) return reply.code(401).send({ error: 'unauthorized' });
     req.user = result;
+  });
+}
+
+/** Hands /api/auth/* over to Better Auth. */
+export function registerAccountRoutes(app: FastifyInstance, config: Config, accounts: Accounts) {
+  app.route({
+    method: ['GET', 'POST'],
+    url: '/api/auth/*',
+    handler: async (req, reply) => {
+      const headers = headersOf(req);
+      headers.delete('content-length');
+      const res = await accounts.handler(
+        new Request(new URL(req.url, config.APP_URL), {
+          method: req.method,
+          headers,
+          body: req.method === 'POST' && req.body !== undefined ? JSON.stringify(req.body) : undefined,
+        }),
+      );
+      reply.code(res.status);
+      res.headers.forEach((value, key) => {
+        if (key !== 'set-cookie') reply.header(key, value);
+      });
+      const cookies = res.headers.getSetCookie();
+      if (cookies.length) reply.header('set-cookie', cookies);
+      reply.header('Cache-Control', 'no-store');
+      return reply.send(res.body ? Buffer.from(await res.arrayBuffer()) : null);
+    },
   });
 }

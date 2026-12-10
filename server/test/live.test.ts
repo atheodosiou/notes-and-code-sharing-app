@@ -16,7 +16,7 @@ const open: HocuspocusProvider[] = [];
 
 beforeEach(async () => {
   db = openDb(':memory:');
-  app = await buildApp(db, loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent' }));
+  app = await buildApp(db, loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent', AUTH_MODE: 'dev' }));
   const address = await app.listen({ port: 0, host: '127.0.0.1' });
   url = address.replace('http', 'ws') + LIVE_WS_PATH;
 });

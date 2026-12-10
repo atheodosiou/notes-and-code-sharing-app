@@ -1,3 +1,4 @@
+import { HttpError } from './errors.js';
 import { ZipArchive } from 'archiver';
 import { eq, isNull, and, asc } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
@@ -187,8 +188,13 @@ export function importFiles(db: DB, userId: string, input: unknown, device: stri
       result.skipped.push(`${label}: ${parsed.error.issues[0]?.message ?? 'not valid'}`);
       return;
     }
-    keepDates(db, createItem(db, userId, parsed.data, device), created, updated);
-    result.items++;
+    try {
+      keepDates(db, createItem(db, userId, parsed.data, device), created, updated);
+      result.items++;
+    } catch (err) {
+      if (!(err instanceof HttpError) || err.code !== 'storage_full') throw err;
+      result.skipped.push(`${label}: your storage is full`);
+    }
   };
 
   for (const file of files) {

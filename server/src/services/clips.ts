@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid';
 import { clipInputSchema, type Clip, type ClipKind } from '@notes/shared';
 import type { DB } from '../db/client.js';
 import { clips } from '../db/schema.js';
+import { assertRoom, textBytes } from './quota.js';
 import { getSettings } from './settings.js';
 
 type Row = typeof clips.$inferSelect;
@@ -73,6 +74,7 @@ export function listClips(db: DB, userId: string, now = new Date()): Clip[] {
 
 export function createClip(db: DB, userId: string, input: unknown, device: string | null): Clip {
   const { body } = clipInputSchema.parse(input);
+  assertRoom(db, userId, textBytes(body));
   const row: Row = { id: nanoid(12), userId, body, ...guessClip(body), device, createdAt: new Date() };
   db.insert(clips).values(row).run();
   return toClip(row, ttlFor(db, userId));

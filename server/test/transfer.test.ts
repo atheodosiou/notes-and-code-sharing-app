@@ -13,7 +13,7 @@ let app: FastifyInstance;
 
 const start = async () => {
   db = openDb(':memory:');
-  app = await buildApp(db, loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent' }));
+  app = await buildApp(db, loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent', AUTH_MODE: 'dev' }));
 };
 beforeEach(start);
 afterEach(async () => {

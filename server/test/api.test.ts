@@ -23,7 +23,7 @@ const snippet = {
 
 beforeEach(async () => {
   db = openDb(':memory:');
-  app = await buildApp(db, loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent' }));
+  app = await buildApp(db, loadConfig({ NODE_ENV: 'test', DATABASE_PATH: ':memory:', WEB_DIST: '/nonexistent', AUTH_MODE: 'dev' }));
 });
 afterEach(async () => {
   await app.close();
@@ -146,7 +146,7 @@ describe('trash', () => {
 
 describe('accounts (ready for more login providers)', () => {
   it('links several provider logins with the same email to one user', () => {
-    const a = upsertUserForAccount(db, { providerId: 'cloudflare-access', accountId: 'sub-1', email: 'Me@Example.com' });
+    const a = upsertUserForAccount(db, { providerId: 'github', accountId: 'sub-1', email: 'Me@Example.com' });
     const b = upsertUserForAccount(db, { providerId: 'github', accountId: '12345', email: 'me@example.com' });
     const again = upsertUserForAccount(db, { providerId: 'github', accountId: '12345', email: 'me@example.com' });
     expect(b.id).toBe(a.id);
@@ -159,30 +159,6 @@ describe('accounts (ready for more login providers)', () => {
     createItem(db, other.id, { type: 'note', title: 'Not yours' }, null);
     expect((await api('GET', '/api/items')).json()).toHaveLength(0);
     expect(listItems(db, other.id, { view: 'all' })).toHaveLength(1);
-  });
-});
-
-describe('cloudflare mode', () => {
-  it('turns away requests without a valid Access token', async () => {
-    const cf = await buildApp(
-      db,
-      loadConfig({
-        NODE_ENV: 'test',
-        AUTH_MODE: 'cloudflare',
-        CF_ACCESS_TEAM: 'example',
-        CF_ACCESS_AUD: 'aud',
-        ALLOWED_EMAILS: 'me@example.com',
-        WEB_DIST: '/nonexistent',
-      }),
-    );
-    expect((await cf.inject({ method: 'GET', url: '/api/items' })).statusCode).toBe(401);
-    expect((await cf.inject({ method: 'GET', url: '/api/items', headers: { 'cf-access-jwt-assertion': 'not-a-jwt' } })).statusCode).toBe(401);
-    expect((await cf.inject({ method: 'GET', url: '/api/health' })).statusCode).toBe(200);
-    await cf.close();
-  });
-
-  it('will not start without its settings', () => {
-    expect(() => loadConfig({ AUTH_MODE: 'cloudflare' })).toThrow(/CF_ACCESS_TEAM/);
   });
 });
 

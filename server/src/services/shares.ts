@@ -166,7 +166,7 @@ export function revokeAllShares(db: DB, userId: string): number {
  * What a guest sees, and counts the view. Unknown, expired, stopped and trashed
  * all answer the same way, so a guest learns nothing from the difference.
  */
-export function viewShare(db: DB, token: string, shareName: string, now = new Date()): PublicShare {
+export function viewShare(db: DB, token: string, now = new Date()): PublicShare {
   return db.transaction((tx) => {
     const found = tx
       .select({ link: shareLinks, item: items, name: user.name })
@@ -196,7 +196,7 @@ export function viewShare(db: DB, token: string, shareName: string, now = new Da
       updatedAt: full.updatedAt,
       expiresAt: link.oneTime ? null : (link.expiresAt?.toISOString() ?? null),
       oneTime: link.oneTime,
-      sharedBy: shareName || found.name || null,
+      sharedBy: found.name || null,
     };
   });
 }

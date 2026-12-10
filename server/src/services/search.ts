@@ -43,11 +43,14 @@ export function toFtsQuery(q: string): string | null {
 }
 
 /** Item ids that match, best match first. */
-export function searchIds(db: Tx, q: string, limit = 300): string[] | null {
+export function searchIds(db: Tx, userId: string, q: string, limit = 300): string[] | null {
   const fts = toFtsQuery(q);
   if (!fts) return null;
   const rows = db.$client
-    .prepare('SELECT item_id FROM items_fts WHERE items_fts MATCH ? ORDER BY rank LIMIT ?')
-    .all(fts, limit) as { item_id: string }[];
+    .prepare(
+      // Only your own items count towards the limit.
+      'SELECT f.item_id FROM items_fts f JOIN items i ON i.id = f.item_id WHERE items_fts MATCH ? AND i.user_id = ? ORDER BY f.rank LIMIT ?',
+    )
+    .all(fts, userId, limit) as { item_id: string }[];
   return rows.map((r) => r.item_id);
 }

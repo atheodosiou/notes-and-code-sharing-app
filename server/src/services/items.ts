@@ -13,6 +13,7 @@ import {
 import type { DB } from '../db/client.js';
 import { itemTags, items, tags } from '../db/schema.js';
 import { notFound } from './errors.js';
+import { assertRoom, textBytes } from './quota.js';
 import { assertFolder, descendantIds, folderPaths, folderRows } from './folders.js';
 import { getSettings } from './settings.js';
 import { revokeLinksForItems } from './shareRevoke.js';
@@ -141,7 +142,7 @@ export function listItems(db: DB, userId: string, query: ListQuery): ItemSummary
 
   let rank: Map<string, number> | null = null;
   if (query.q?.trim()) {
-    const ids = searchIds(db, query.q);
+    const ids = searchIds(db, userId, query.q);
     if (ids) {
       if (ids.length === 0) return [];
       rank = new Map(ids.map((id, i) => [id, i]));
@@ -182,6 +183,7 @@ export function listItems(db: DB, userId: string, query: ListQuery): ItemSummary
 export function createItem(db: DB, userId: string, input: unknown, device: string | null): Item {
   const data = itemInputSchema.parse(input);
   assertFolder(db, userId, data.folderId);
+  assertRoom(db, userId, textBytes(data.title, data.body, JSON.stringify(data.blocks)));
   const id = nanoid(12);
   const now = new Date();
   return db.transaction((tx) => {
@@ -222,6 +224,7 @@ export function updateItem(db: DB, userId: string, id: string, input: unknown, d
     if (row.version !== data.baseVersion) {
       return { ok: false as const, current: toItem(row, tagsFor(tx, [id]).get(id) ?? []) };
     }
+    assertRoom(db, userId, textBytes(data.title, data.body, JSON.stringify(data.blocks)) - textBytes(row.title, row.body, row.blocks));
     tx.update(items)
       .set({
         type: data.type,
