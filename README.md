@@ -80,8 +80,8 @@ You need: a VM with Docker and nginx, a (sub)domain pointing at it, and a free
    (`certbot --nginx -d notes.example.com`) and reload.
 5. Open your address and create your account.
 
-If the domain also goes through Cloudflare's proxy, set up nginx's `real_ip`
-module for Cloudflare's addresses, otherwise all visitors share the same rate limits.
+`deploy/nginx.conf` is set up for a name behind Cloudflare's proxy (it reads
+each visitor's address from Cloudflare). Without the proxy, drop those lines.
 
 **Before telling others about it:** Resend's free plan sends 100 emails a day,
 and a bot signing up could use them all. Rate limits slow this down; a check
