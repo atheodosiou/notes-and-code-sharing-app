@@ -14,8 +14,11 @@ on another device. Plus:
   Ctrl Enter opens it.
 - **Share links**: one item, read-only, no sign-in, for 1 hour, 1 day, 7 days,
   for good, or until it is first opened.
+- **Live sessions**: edit one piece of code together. Guests open a link, type
+  their name and wait until you let them in. They can edit or only watch. Save
+  the result as a new snippet or back into the original.
 
-**Next phases:** live sessions, settings and export, then in-app logins (Google,
+**Next phases:** settings and export, then in-app logins (Google,
 GitHub, ...) and the privacy work.
 
 ---
@@ -80,9 +83,9 @@ The app double-checks every request: it only answers if Cloudflare's signed
 token is valid **and** the email is in `ALLOWED_EMAILS`. Someone who finds
 the VM's address still gets nothing.
 
-### 4. Let guests open share links
+### 4. Let guests open share links and live sessions
 
-Share links must work without signing in, so these paths skip Cloudflare Access.
+Share links and live invites must work without signing in, so these paths skip Cloudflare Access.
 The app itself still demands a login for everything else under `/api/`.
 
 1. Zero Trust → **Access → Applications → Add → Self-hosted**, e.g. `notes public`.
@@ -92,7 +95,8 @@ The app itself still demands a login for everything else under `/api/`.
    | Path | Why |
    | --- | --- |
    | `s/*` | the shared page |
-   | `api/public/*` | the one shared item |
+   | `live/*` | the guest's page of a live session |
+   | `api/public/*` | the one shared item, and the live connection (WebSocket) |
    | `assets/*` | the page's scripts, styles and fonts |
    | `theme-boot.js` | light or dark |
    | `favicon.svg` | the tab icon |
@@ -101,6 +105,8 @@ The app itself still demands a login for everything else under `/api/`.
 4. Check it: share an item and open the link in a private window. You should see
    the item without a login. Then open `https://notes.theodosiou.me/` in the same
    window: it must still ask you to sign in.
+5. For live sessions, also start one, open its invite link in a private window,
+   ask to join and let yourself in.
 
 `assets/*` is the app's own program code, with none of your data in it.
 Set `SHARE_NAME` in `.env` if guests should see "Shared by <name>".
@@ -153,6 +159,11 @@ shared/   Types and validation (zod) used by both.
   returns the title, text, code, tags, dates and your display name, nothing else,
   and allows 30 requests a minute per visitor. Tokens are left out of the log.
   Trashing an item stops its links for good.
+- **Live sessions**: [Yjs](https://yjs.dev) over a WebSocket (Hocuspocus). The
+  text is stored in the database while the session lives; ending it deletes it,
+  and so does a week without changes. Who was let in is kept in memory only, so
+  after a restart guests ask to join again. The invite address holds a random id,
+  and nothing is sent to a guest before you approve them.
 - **Security**: strict Content Security Policy (no outside scripts, fonts or
   styles are loaded), Markdown is sanitised, rate limits on the API.
 
