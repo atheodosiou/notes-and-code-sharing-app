@@ -5,6 +5,7 @@ import type {
   Folder,
   FolderInput,
   Item,
+  ImportResult,
   ItemInput,
   ItemPatch,
   ItemSummary,
@@ -106,6 +107,8 @@ export const api = {
 
   settings: () => request<Settings>('GET', '/api/settings'),
   saveSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
+
+  importFiles: (files: { name: string; content: string }[]) => request<ImportResult>('POST', '/api/import', { files }),
 
   liveSessions: () => request<LiveSession[]>('GET', '/api/live'),
   liveSession: (id: string) => request<LiveSessionDetail>('GET', `/api/live/${id}`),

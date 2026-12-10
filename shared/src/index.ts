@@ -324,3 +324,23 @@ export const DEFAULT_SETTINGS: Settings = settingsSchema.parse({});
 
 /** "1 hour", "24 hours", "7 days". */
 export const clipHoursLabel = (hours: number) => (hours === 1 ? '1 hour' : hours <= 24 ? `${hours} hours` : `${hours / 24} days`);
+
+/* ---------------- export and import ---------------- */
+
+export interface NotesExport {
+  app: 'notes';
+  version: 1;
+  exportedAt: string;
+  folders: { id: string; name: string; parentId: string | null }[];
+  items: Pick<Item, 'type' | 'title' | 'body' | 'blocks' | 'tags' | 'folderId' | 'pinned' | 'createdAt' | 'updatedAt'>[];
+}
+
+export interface ImportResult {
+  items: number;
+  folders: number;
+  /** One line for each thing that was left out, with the reason. */
+  skipped: string[];
+}
+
+/** The largest import request, and so the largest set of files chosen at once. */
+export const IMPORT_MAX_BYTES = 50 * 1024 * 1024;

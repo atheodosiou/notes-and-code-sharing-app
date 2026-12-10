@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { CLIP_HOUR_CHOICES, TAB_SIZE_CHOICES, TRASH_DAY_CHOICES, clipHoursLabel, type Settings, type SettingsPatch } from '@notes/shared';
+import { DataSection } from '../components/DataSection';
 import { Sidebar } from '../components/Sidebar';
 import { languageOptions } from '../lib/codemirror';
 import { useIsMobile } from '../lib/hooks';
@@ -83,6 +84,8 @@ export function SettingsPage() {
         <Choice label="Quick paste clips stay" value={p.clipHours} options={CLIP_HOUR_CHOICES.map((n) => ({ value: n as number, label: clipHoursLabel(n) }))} onChange={(clipHours) => set({ clipHours })} />
         <Choice label="Trash keeps items" value={p.trashDays} options={TRASH_DAY_CHOICES.map((n) => ({ value: n as number, label: `${n} days` }))} onChange={(trashDays) => set({ trashDays })} />
       </Section>
+
+      <DataSection />
     </main>
   );
 

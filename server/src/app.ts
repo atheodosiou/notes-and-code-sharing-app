@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
 import {
+  IMPORT_MAX_BYTES,
   LIMITS,
   listQuerySchema,
   liveGuestActionSchema,
@@ -32,6 +33,7 @@ import {
   viewShare,
 } from './services/shares.js';
 import { getSettings, saveSettings } from './services/settings.js';
+import { exportData, exportZip, importFiles } from './services/transfer.js';
 import { createFolder, deleteFolder, listFolders, updateFolder } from './services/folders.js';
 import {
   counts,
@@ -142,6 +144,16 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
 
   app.get('/api/settings', async (req) => getSettings(db, uid(req)));
   app.patch('/api/settings', async (req) => saveSettings(db, uid(req), req.body));
+
+  /* ---------------- export and import ---------------- */
+  app.get<{ Querystring: { format?: string } }>('/api/export', async (req, reply) => {
+    const data = exportData(db, uid(req));
+    const zip = req.query.format === 'zip';
+    reply.header('Content-Disposition', `attachment; filename="notes-${data.exportedAt.slice(0, 10)}.${zip ? 'zip' : 'json'}"`);
+    reply.header('Cache-Control', 'no-store');
+    return zip ? reply.type('application/zip').send(exportZip(data)) : data;
+  });
+  app.post('/api/import', { bodyLimit: IMPORT_MAX_BYTES }, async (req) => importFiles(db, uid(req), req.body, deviceOf(req)));
 
   /* ---------------- folders ---------------- */
   app.get('/api/folders', async (req) => listFolders(db, uid(req)));

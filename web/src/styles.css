@@ -2265,7 +2265,29 @@ body:has(.m-actions) .toast-viewport {
 .setting__select {
   width: 220px;
 }
+.setting__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setting__hint {
+  display: block;
+  font-weight: 400;
+}
+.setting__result {
+  margin: 4px 0 10px;
+}
+.setting__skipped {
+  width: 100%;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 860px) {
+  .setting__buttons .btn {
+    height: 44px;
+  }
   .setting__seg,
   .setting__select {
     width: 100%;
