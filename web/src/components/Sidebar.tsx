@@ -1,3 +1,4 @@
+import { usePrefs } from '../lib/prefs';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -15,6 +16,7 @@ import {
   Plus,
   Radio,
   Search,
+  Settings as SettingsIcon,
   Sun,
   Trash2,
   Zap,
@@ -111,6 +113,7 @@ export function SearchBox({ shortcut = true }: { shortcut?: boolean }) {
 
 /** Sidebar on desktop; the "Browse" page on a phone. */
 export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' }) {
+  const prefs = usePrefs();
   const { query } = useListQuery();
   const location = useLocation();
   const { data: counts } = useCounts();
@@ -207,6 +210,10 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
             <span className="nav-row__count">{counts?.trash ?? ''}</span>
           </Link>
         )}
+        <Link to="/settings" className={location.pathname === '/settings' ? 'nav-row is-on' : 'nav-row'} aria-current={location.pathname === '/settings' ? 'page' : undefined}>
+          <SettingsIcon size={variant === 'page' ? 19 : 16} aria-hidden />
+          <span className="nav-row__label">Settings</span>
+        </Link>
       </div>
 
       <div className="nav-group">
@@ -319,7 +326,7 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
           title={`Delete “${dialog.folder.name}”?`}
           text={
             dialog.folder.count > 0
-              ? `Its ${dialog.folder.count} ${dialog.folder.count === 1 ? 'item goes' : 'items go'} to Trash, where you can restore them for 30 days. Folders inside it are deleted too.`
+              ? `Its ${dialog.folder.count} ${dialog.folder.count === 1 ? 'item goes' : 'items go'} to Trash, where you can restore them for ${prefs.trashDays} days. Folders inside it are deleted too.`
               : 'The folder is empty. Folders inside it are deleted too.'
           }
           confirm="Delete folder"

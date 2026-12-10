@@ -31,6 +31,7 @@ import {
   updateShare,
   viewShare,
 } from './services/shares.js';
+import { getSettings, saveSettings } from './services/settings.js';
 import { createFolder, deleteFolder, listFolders, updateFolder } from './services/folders.js';
 import {
   counts,
@@ -138,6 +139,9 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
 
   app.get('/api/counts', async (req) => counts(db, uid(req)));
   app.get('/api/tags', async (req) => listTags(db, uid(req)));
+
+  app.get('/api/settings', async (req) => getSettings(db, uid(req)));
+  app.patch('/api/settings', async (req) => saveSettings(db, uid(req), req.body));
 
   /* ---------------- folders ---------------- */
   app.get('/api/folders', async (req) => listFolders(db, uid(req)));

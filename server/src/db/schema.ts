@@ -212,3 +212,12 @@ export const liveSessions = sqliteTable(
   },
   (t) => [index('live_sessions_user_idx').on(t.userId, t.updatedAt)],
 );
+
+/** One row per user: the Settings page, as JSON. */
+export const userSettings = sqliteTable('user_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  data: text('data').notNull().default('{}'),
+  updatedAt: ts('updated_at').notNull().default(now),
+});

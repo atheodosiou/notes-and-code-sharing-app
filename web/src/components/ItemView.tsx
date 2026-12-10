@@ -1,3 +1,4 @@
+import { usePrefs } from '../lib/prefs';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ import { NotFoundCard } from './States';
 import { useToast } from './Toaster';
 
 export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
+  const prefs = usePrefs();
   const { data: item, isLoading, error } = useItem(id);
   const { data: folders = [] } = useFolders();
   const { search } = useListQuery();
@@ -188,7 +190,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
           title="Move to Trash?"
           text={
             <>
-              <strong>{untitled(item)}</strong> goes to Trash, where you can restore it for 30 days.
+              <strong>{untitled(item)}</strong> goes to Trash, where you can restore it for {prefs.trashDays} days.
             </>
           }
           confirm="Move to Trash"

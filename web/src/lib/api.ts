@@ -20,6 +20,8 @@ import type {
   Me,
   PublicShare,
   ShareInput,
+  Settings,
+  SettingsPatch,
   ShareLink,
   SharePatch,
 } from '@notes/shared';
@@ -101,6 +103,9 @@ export const api = {
   removeShare: (id: string) => request<void>('DELETE', `/api/shares/${id}`),
   stopAllShares: () => request<{ stopped: number }>('DELETE', '/api/shares'),
   publicShare: (token: string) => request<PublicShare>('GET', `/api/public/s/${encodeURIComponent(token)}`),
+
+  settings: () => request<Settings>('GET', '/api/settings'),
+  saveSettings: (patch: SettingsPatch) => request<Settings>('PATCH', '/api/settings', patch),
 
   liveSessions: () => request<LiveSession[]>('GET', '/api/live'),
   liveSession: (id: string) => request<LiveSessionDetail>('GET', `/api/live/${id}`),

@@ -5,6 +5,7 @@ import { AlertCircle, ChevronLeft, Code2, FileText, Plus, Trash2, X } from 'luci
 import { nanoid } from 'nanoid/non-secure';
 import { LIMITS, tagNameSchema, untitled, type Block, type Item, type ItemType } from '@notes/shared';
 import { CodeEditor } from '../components/CodeMirror';
+import { getPrefs } from '../lib/prefs';
 import { CompareDialog } from '../components/Dialogs';
 import { NotFoundCard } from '../components/States';
 import { useToast } from '../components/Toaster';
@@ -38,7 +39,7 @@ export interface EditorPrefill {
   language: string;
 }
 
-const newBlock = (language?: string): Block => ({ id: nanoid(8), language: language ?? localStorage.getItem(LAST_LANG) ?? 'Shell', filename: '', code: '' });
+const newBlock = (language?: string): Block => ({ id: nanoid(8), language: language ?? (getPrefs().language || (localStorage.getItem(LAST_LANG) ?? 'Shell')), filename: '', code: '' });
 const fromItem = (i: Item): Form => ({ type: i.type, title: i.title, body: i.body, blocks: i.blocks, tags: i.tags, folderId: i.folderId, pinned: i.pinned });
 const same = (a: Form, b: Form) => JSON.stringify(a) === JSON.stringify(b);
 const fence = (b: Block) => `\`\`\`${langLabel(b.language) === 'text' ? '' : langLabel(b.language)}\n${b.code}\n\`\`\``;
@@ -180,7 +181,8 @@ export function EditorPage() {
     if (form) return;
     let start: Form | null = null;
     if (isNew) {
-      const type: ItemType = params.get('type') === 'note' ? 'note' : 'snippet';
+      const asked = params.get('type');
+      const type: ItemType = asked === 'note' || asked === 'snippet' ? asked : getPrefs().newType;
       start = { type, title: '', body: '', blocks: type === 'snippet' ? [{ ...newBlock(prefill?.language), code: prefill?.code ?? '' }] : [], tags: [], folderId: params.get('folder'), pinned: false };
     } else if (item) {
       start = fromItem(item);

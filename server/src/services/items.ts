@@ -1,7 +1,6 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import {
-  TRASH_DAYS,
   itemInputSchema,
   itemPatchSchema,
   itemUpdateSchema,
@@ -15,6 +14,7 @@ import type { DB } from '../db/client.js';
 import { itemTags, items, tags } from '../db/schema.js';
 import { notFound } from './errors.js';
 import { assertFolder, descendantIds, folderPaths, folderRows } from './folders.js';
+import { getSettings } from './settings.js';
 import { revokeLinksForItems } from './shareRevoke.js';
 import { indexItem, searchIds, unindexItems } from './search.js';
 
@@ -308,15 +308,13 @@ export function emptyTrash(db: DB, userId: string, olderThan?: Date): number {
   });
 }
 
-/** Removes items that have been in Trash longer than TRASH_DAYS, for every user. */
+/** Removes items that have been in Trash longer than their owner keeps them. */
 export function purgeTrash(db: DB, now = new Date()): number {
-  const cutoff = new Date(now.getTime() - TRASH_DAYS * 24 * 60 * 60 * 1000);
-  const users = db
-    .selectDistinct({ userId: items.userId })
-    .from(items)
-    .where(and(isNotNull(items.deletedAt), lt(items.deletedAt, cutoff)))
-    .all();
-  return users.reduce((n, u) => n + emptyTrash(db, u.userId, cutoff), 0);
+  const users = db.selectDistinct({ userId: items.userId }).from(items).where(isNotNull(items.deletedAt)).all();
+  return users.reduce((n, { userId }) => {
+    const cutoff = new Date(now.getTime() - getSettings(db, userId).trashDays * 24 * 60 * 60 * 1000);
+    return n + emptyTrash(db, userId, cutoff);
+  }, 0);
 }
 
 export function counts(db: DB, userId: string): Counts {

@@ -1,10 +1,13 @@
-// Sets the theme before the app loads, so a dark screen never flashes white.
+// Sets the theme and text size before the app loads, so a dark screen never flashes white.
 (function () {
+  var root = document.documentElement;
   try {
-    var pref = localStorage.getItem('notes.theme') || 'system';
+    var saved = JSON.parse(localStorage.getItem('notes.settings') || '{}');
+    var pref = saved.theme || 'system';
     var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.textSize = saved.textSize || 'default';
   } catch (e) {
-    document.documentElement.dataset.theme = 'light';
+    root.dataset.theme = 'light';
   }
 })();

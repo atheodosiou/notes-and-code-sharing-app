@@ -2,26 +2,28 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Clock, Trash2 } from 'lucide-react';
-import { TRASH_DAYS, untitled, type ItemSummary } from '@notes/shared';
+import { untitled, type ItemSummary } from '@notes/shared';
 import { ConfirmDialog } from '../components/Dialogs';
 import { ListSkeleton } from '../components/ItemList';
 import { useToast } from '../components/Toaster';
 import { api } from '../lib/api';
 import { langLabel } from '../lib/codemirror';
+import { usePrefs } from '../lib/prefs';
 import { keys, useRefreshAll } from '../lib/queries';
 import { dayLabel } from '../lib/time';
 
 const DAY = 86_400_000;
-const daysLeft = (deletedAt: string) => Math.max(0, Math.ceil((new Date(deletedAt).getTime() + TRASH_DAYS * DAY - Date.now()) / DAY));
+const daysLeft = (deletedAt: string, keep: number) => Math.max(0, Math.ceil((new Date(deletedAt).getTime() + keep * DAY - Date.now()) / DAY));
 
 export function TrashPage() {
+  const { trashDays } = usePrefs();
   const { data: items, isLoading } = useQuery({ queryKey: ['items', { view: 'trash' }], queryFn: () => api.items({ view: 'trash' }) });
   const refresh = useRefreshAll();
   const qc = useQueryClient();
   const toast = useToast();
   const [confirm, setConfirm] = useState<{ kind: 'one'; item: ItemSummary } | { kind: 'all' } | null>(null);
 
-  const soon = items?.filter((i) => i.deletedAt && daysLeft(i.deletedAt) <= 1) ?? [];
+  const soon = items?.filter((i) => i.deletedAt && daysLeft(i.deletedAt, trashDays) <= 1) ?? [];
 
   const restore = async (item: ItemSummary) => {
     const restored = await api.restoreItem(item.id);
@@ -42,7 +44,7 @@ export function TrashPage() {
         <div className="page__title-row">
           <div>
             <h1 className="page__title">Trash</h1>
-            <p className="muted">Items stay here for {TRASH_DAYS} days, then they are deleted for good.</p>
+            <p className="muted">Items stay here for {trashDays} days, then they are deleted for good.</p>
           </div>
           {items && items.length > 0 && (
             <button className="btn btn--danger-outline" onClick={() => setConfirm({ kind: 'all' })}>
@@ -67,7 +69,7 @@ export function TrashPage() {
               <Trash2 size={24} />
             </div>
             <h2>Trash is empty</h2>
-            <p>Deleted items wait here for {TRASH_DAYS} days before they go for good.</p>
+            <p>Deleted items wait here for {trashDays} days before they go for good.</p>
           </div>
         )}
 
@@ -85,7 +87,7 @@ export function TrashPage() {
               </thead>
               <tbody>
                 {items.map((it) => {
-                  const left = it.deletedAt ? daysLeft(it.deletedAt) : TRASH_DAYS;
+                  const left = it.deletedAt ? daysLeft(it.deletedAt, trashDays) : trashDays;
                   return (
                     <tr key={it.id}>
                       <th scope="row">

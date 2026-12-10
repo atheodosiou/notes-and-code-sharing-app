@@ -1,3 +1,5 @@
+import { clipHoursLabel } from '@notes/shared';
+import { usePrefs } from '../lib/prefs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -65,6 +67,7 @@ function ClipCard({ clip }: { clip: Clip }) {
 }
 
 export function QuickPastePage() {
+  const prefs = usePrefs();
   const mobile = useIsMobile();
   const toast = useToast();
   const qc = useQueryClient();
@@ -118,7 +121,7 @@ export function QuickPastePage() {
     <main className="page__main paste">
       <div>
         <h1 className="page__title">Quick paste</h1>
-        <p className="muted">Paste here at work, pick it up at home. Clips delete themselves after 24 hours unless you save them.</p>
+        <p className="muted">Paste here at work, pick it up at home. Clips delete themselves after {clipHoursLabel(prefs.clipHours)} unless you save them.</p>
       </div>
 
       <div className="paste__box">

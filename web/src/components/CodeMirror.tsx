@@ -1,18 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
-import { bracketMatching, indentOnInput, indentUnit } from '@codemirror/language';
+import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
 import {
   EditorView,
   drawSelection,
   highlightActiveLine,
-  highlightActiveLineGutter,
   keymap,
-  lineNumbers,
   placeholder as cmPlaceholder,
 } from '@codemirror/view';
 import { baseTheme, highlight, loadLanguage } from '../lib/codemirror';
+import { editorPrefs } from '../lib/editorPrefs';
+import { getPrefs, usePrefs } from '../lib/prefs';
 
 interface EditorProps {
   value: string;
@@ -31,6 +31,9 @@ export function CodeEditor({ value, onChange, language, mode = 'code', placehold
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const lang = useRef(new Compartment());
+  const user = useRef(new Compartment());
+  const prefs = usePrefs();
+  const kind = mode === 'code' ? 'code' : 'text';
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -40,16 +43,14 @@ export function CodeEditor({ value, onChange, language, mode = 'code', placehold
       state: EditorState.create({
         doc: value,
         extensions: [
-          mode === 'code' ? [lineNumbers(), highlightActiveLineGutter()] : [],
+          user.current.of(editorPrefs(getPrefs(), kind)),
           history(),
           drawSelection(),
           indentOnInput(),
           bracketMatching(),
           highlightActiveLine(),
-          indentUnit.of('    '),
-          EditorState.tabSize.of(4),
           keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
-          mode === 'markdown' ? [markdown(), EditorView.lineWrapping] : lang.current.of([]),
+          mode === 'markdown' ? markdown() : lang.current.of([]),
           highlight,
           baseTheme,
           EditorView.theme({ '.cm-content, .cm-gutter': { minHeight: `${minHeight}px` } }),
@@ -87,6 +88,10 @@ export function CodeEditor({ value, onChange, language, mode = 'code', placehold
     };
   }, [language, mode]);
 
+  useEffect(() => {
+    view.current?.dispatch({ effects: user.current.reconfigure(editorPrefs(prefs, kind)) });
+  }, [prefs, kind]);
+
   return <div ref={host} className={mode === 'code' ? 'cm-host' : 'cm-host cm-host--text'} />;
 }
 
@@ -95,6 +100,8 @@ export function CodeView({ code, language }: { code: string; language: string })
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const lang = useRef(new Compartment());
+  const user = useRef(new Compartment());
+  const prefs = usePrefs();
 
   useEffect(() => {
     const v = new EditorView({
@@ -104,6 +111,7 @@ export function CodeView({ code, language }: { code: string; language: string })
         extensions: [
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
+          user.current.of(editorPrefs(getPrefs(), 'view')),
           drawSelection(),
           lang.current.of([]),
           highlight,
@@ -131,6 +139,10 @@ export function CodeView({ code, language }: { code: string; language: string })
       alive = false;
     };
   }, [language]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: user.current.reconfigure(editorPrefs(prefs, 'view')) });
+  }, [prefs]);
 
   return <div ref={host} className="cm-host cm-host--view" />;
 }

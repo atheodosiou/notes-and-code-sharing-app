@@ -5,6 +5,7 @@ import { langLabel } from '../lib/codemirror';
 import { folderPath } from '../lib/folders';
 import { useListQuery, useOnline } from '../lib/hooks';
 import { useFolders, useItems } from '../lib/queries';
+import { usePrefs } from '../lib/prefs';
 import { useTheme } from '../lib/theme';
 import { shortTime } from '../lib/time';
 import { NewMenu, SearchBox } from './Sidebar';
@@ -80,6 +81,7 @@ function MobileHeader({ title }: { title: string }) {
 }
 
 export function ItemList({ mobile }: { mobile: boolean }) {
+  const prefs = usePrefs();
   const { query, search } = useListQuery();
   const { id } = useParams();
   const { data: items, isLoading, isError, refetch } = useItems(query);
@@ -172,7 +174,7 @@ export function ItemList({ mobile }: { mobile: boolean }) {
         {empty}
       </div>
       {mobile && (
-        <Link to={`/new?type=snippet${query.folder ? `&folder=${query.folder}` : ''}`} className="fab" aria-label="New snippet">
+        <Link to={`/new?type=${prefs.newType}${query.folder ? `&folder=${query.folder}` : ''}`} className="fab" aria-label={`New ${prefs.newType}`}>
           <Plus size={26} strokeWidth={2.4} aria-hidden />
         </Link>
       )}

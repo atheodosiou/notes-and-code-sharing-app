@@ -1,13 +1,14 @@
 import { and, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
-import { CLIP_TTL_HOURS, clipInputSchema, type Clip, type ClipKind } from '@notes/shared';
+import { clipInputSchema, type Clip, type ClipKind } from '@notes/shared';
 import type { DB } from '../db/client.js';
 import { clips } from '../db/schema.js';
+import { getSettings } from './settings.js';
 
 type Row = typeof clips.$inferSelect;
 
-const ttlMs = CLIP_TTL_HOURS * 60 * 60 * 1000;
-const cutoff = (now: Date) => new Date(now.getTime() - ttlMs);
+/** How long this user keeps clips. */
+const ttlFor = (db: DB, userId: string) => getSettings(db, userId).clipHours * 60 * 60 * 1000;
 
 const SHELL_COMMAND =
   /^(\$ |(sudo|git|docker|kubectl|helm|npm|npx|pnpm|yarn|pip|apt|apt-get|brew|systemctl|journalctl|curl|wget|ssh|scp|rsync|cd|ls|cat|grep|chmod|chown|mkdir|rm|cp|mv|tar|export|echo|terraform|ansible-playbook)(\s|$))/;
@@ -47,7 +48,7 @@ export function guessClip(body: string): { kind: ClipKind; language: string | nu
   return { kind: 'text', language: null };
 }
 
-const toClip = (r: Row): Clip => ({
+const toClip = (r: Row, ttlMs: number): Clip => ({
   id: r.id,
   body: r.body,
   kind: r.kind,
@@ -59,21 +60,22 @@ const toClip = (r: Row): Clip => ({
 
 /** Newest first. Old clips are hidden even before the purge job removes them. */
 export function listClips(db: DB, userId: string, now = new Date()): Clip[] {
+  const ttl = ttlFor(db, userId);
   return db
     .select()
     .from(clips)
-    .where(and(eq(clips.userId, userId), gt(clips.createdAt, cutoff(now))))
+    .where(and(eq(clips.userId, userId), gt(clips.createdAt, new Date(now.getTime() - ttl))))
     .orderBy(desc(clips.createdAt), desc(sql`rowid`))
     .limit(100)
     .all()
-    .map(toClip);
+    .map((r) => toClip(r, ttl));
 }
 
 export function createClip(db: DB, userId: string, input: unknown, device: string | null): Clip {
   const { body } = clipInputSchema.parse(input);
   const row: Row = { id: nanoid(12), userId, body, ...guessClip(body), device, createdAt: new Date() };
   db.insert(clips).values(row).run();
-  return toClip(row);
+  return toClip(row, ttlFor(db, userId));
 }
 
 export function clearClips(db: DB, userId: string): number {
@@ -82,5 +84,12 @@ export function clearClips(db: DB, userId: string): number {
 
 /** Deletes clips past their time, for every user. */
 export function purgeClips(db: DB, now = new Date()): number {
-  return db.delete(clips).where(lte(clips.createdAt, cutoff(now))).run().changes;
+  return db
+    .selectDistinct({ userId: clips.userId })
+    .from(clips)
+    .all()
+    .reduce((n, { userId }) => {
+      const cutoff = new Date(now.getTime() - ttlFor(db, userId));
+      return n + db.delete(clips).where(and(eq(clips.userId, userId), lte(clips.createdAt, cutoff))).run().changes;
+    }, 0);
 }

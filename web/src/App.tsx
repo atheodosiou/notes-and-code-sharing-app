@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { CommandPalette } from './components/CommandPalette';
 import { useMe } from './lib/queries';
+import { useSettingsSync } from './lib/settings';
+import { SettingsPage } from './pages/SettingsPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { EditorPage } from './pages/EditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -50,6 +52,7 @@ export function App() {
 
 function PrivateApp() {
   const me = useMe();
+  useSettingsSync();
   const status = (me.error as ApiError | null)?.status;
 
   if (status === 401 || status === 403) {
@@ -77,6 +80,7 @@ function PrivateApp() {
         <Route path="/shared" element={<SharedLinksPage />} />
         <Route path="/sessions" element={<Suspense fallback={loading}><LiveListPage /></Suspense>} />
         <Route path="/sessions/:id" element={<Suspense fallback={loading}><LiveHostPage /></Suspense>} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/trash" element={<TrashPage />} />
         <Route path="/browse" element={<BrowsePage />} />
         <Route path="*" element={<NotFoundPage />} />

@@ -10,6 +10,7 @@ export const keys = {
   items: (q: Partial<ListQuery>) => ['items', q] as const,
   item: (id: string) => ['item', id] as const,
   clips: ['clips'] as const,
+  settings: ['settings'] as const,
   liveSessions: ['live'] as const,
   liveSession: (id: string) => ['live', id] as const,
   shares: (itemId?: string) => ['shares', itemId ?? 'all'] as const,

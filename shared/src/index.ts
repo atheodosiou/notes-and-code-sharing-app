@@ -174,7 +174,7 @@ export const shareLifetimeSchema = z.enum(['1h', '1d', '7d', 'never']);
 export type ShareLifetime = z.infer<typeof shareLifetimeSchema>;
 
 export const shareInputSchema = z.object({
-  lifetime: shareLifetimeSchema.default('7d'),
+  lifetime: shareLifetimeSchema.optional(),
   oneTime: z.boolean().default(false),
 });
 export type ShareInput = z.input<typeof shareInputSchema>;
@@ -293,3 +293,34 @@ export interface LiveGuestView {
 
 /** Sent by the server to everyone in a session. */
 export type LiveMessage = { type: 'meta'; title: string; language: string; canEdit: boolean } | { type: 'ended' };
+
+/* ---------------- settings ---------------- */
+
+export const CLIP_HOUR_CHOICES = [1, 24, 72, 168] as const;
+export const TRASH_DAY_CHOICES = [7, 30, 90] as const;
+export const TAB_SIZE_CHOICES = [2, 4, 8] as const;
+
+const oneOf = <T extends number>(choices: readonly T[]) => z.number().refine((n): n is T => (choices as readonly number[]).includes(n), 'Not one of the choices');
+
+/** Everything on the Settings page. Kept per user, the same on every device. */
+export const settingsShape = {
+  theme: z.enum(['light', 'dark', 'system']).default('system'),
+  textSize: z.enum(['small', 'default', 'large']).default('default'),
+  newType: itemTypeSchema.default('snippet'),
+  /** Empty means the language you used last. */
+  language: z.string().max(40).default(''),
+  tabSize: oneOf(TAB_SIZE_CHOICES).default(4),
+  wrap: z.boolean().default(false),
+  lineNumbers: z.boolean().default(true),
+  shareLifetime: z.enum(['1h', '1d', '7d', 'never']).default('7d'),
+  clipHours: oneOf(CLIP_HOUR_CHOICES).default(CLIP_TTL_HOURS),
+  trashDays: oneOf(TRASH_DAY_CHOICES).default(TRASH_DAYS),
+};
+export const settingsSchema = z.object(settingsShape);
+export type Settings = z.infer<typeof settingsSchema>;
+export const settingsPatchSchema = settingsSchema.partial().strict();
+export type SettingsPatch = z.input<typeof settingsPatchSchema>;
+export const DEFAULT_SETTINGS: Settings = settingsSchema.parse({});
+
+/** "1 hour", "24 hours", "7 days". */
+export const clipHoursLabel = (hours: number) => (hours === 1 ? '1 hour' : hours <= 24 ? `${hours} hours` : `${hours / 24} days`);

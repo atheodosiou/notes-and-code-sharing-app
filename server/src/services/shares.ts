@@ -16,6 +16,7 @@ import { items, shareLinks, user } from '../db/schema.js';
 import { badRequest, notFound } from './errors.js';
 import { folderPaths, folderRows } from './folders.js';
 import { getItem } from './items.js';
+import { getSettings } from './settings.js';
 
 type Row = typeof shareLinks.$inferSelect;
 
@@ -99,6 +100,7 @@ export function createShare(db: DB, key: Buffer, userId: string, itemId: string,
   const data = shareInputSchema.parse(input ?? {});
   const item = getItem(db, userId, itemId);
   if (item.deletedAt) throw badRequest('Restore the item before sharing it');
+  const lifetime = data.lifetime ?? getSettings(db, userId).shareLifetime;
   const id = nanoid();
   const now = new Date();
   db.transaction((tx) => {
@@ -112,8 +114,8 @@ export function createShare(db: DB, key: Buffer, userId: string, itemId: string,
         userId,
         itemId,
         token: hashOf(tokenFor(key, id)),
-        lifetime: data.lifetime,
-        expiresAt: expiryFor(data.lifetime, now),
+        lifetime,
+        expiresAt: expiryFor(lifetime, now),
         oneTime: data.oneTime,
         createdAt: now,
       })

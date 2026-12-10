@@ -5,6 +5,7 @@ import { Copy } from 'lucide-react';
 import type { ShareLifetime } from '@notes/shared';
 import { api } from '../lib/api';
 import { copyText } from '../lib/clipboard';
+import { getPrefs } from '../lib/prefs';
 import { useShares } from '../lib/queries';
 import { openedText } from '../lib/time';
 import { ModalShell } from './Dialogs';
@@ -25,7 +26,7 @@ export function ShareDialog({ itemId, title, onClose }: { itemId: string; title:
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   // The choice for the next link, used while there is none.
-  const [draft, setDraft] = useState<{ lifetime: ShareLifetime; oneTime: boolean }>({ lifetime: '7d', oneTime: false });
+  const [draft, setDraft] = useState<{ lifetime: ShareLifetime; oneTime: boolean }>({ lifetime: getPrefs().shareLifetime, oneTime: false });
 
   const link = links?.find((l) => !l.expired) ?? null;
   const spent = !link && !!links?.length;

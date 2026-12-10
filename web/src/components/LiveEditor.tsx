@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { defaultKeymap, indentWithTab } from '@codemirror/commands';
-import { bracketMatching, indentOnInput, indentUnit } from '@codemirror/language';
+import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
-import { EditorView, drawSelection, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { LIMITS } from '@notes/shared';
 import { baseTheme, highlight, loadLanguage } from '../lib/codemirror';
+import { editorPrefs } from '../lib/editorPrefs';
 import type { LiveDoc, Peer } from '../lib/live';
+import { getPrefs, usePrefs } from '../lib/prefs';
 
 const peerTheme = EditorView.theme({
   // Names stay visible, so you can tell who is where without hovering.
@@ -23,6 +25,8 @@ export function LiveEditor({ live, language, readOnly }: { live: LiveDoc; langua
   const view = useRef<EditorView | null>(null);
   const lang = useRef(new Compartment());
   const access = useRef(new Compartment());
+  const user = useRef(new Compartment());
+  const prefs = usePrefs();
 
   useEffect(() => {
     const v = new EditorView({
@@ -30,13 +34,10 @@ export function LiveEditor({ live, language, readOnly }: { live: LiveDoc; langua
       state: EditorState.create({
         doc: live.text.toString(),
         extensions: [
-          lineNumbers(),
-          highlightActiveLineGutter(),
+          user.current.of(editorPrefs(getPrefs(), 'code')),
           drawSelection(),
           indentOnInput(),
           bracketMatching(),
-          indentUnit.of('    '),
-          EditorState.tabSize.of(4),
           // Undo only takes back your own typing, not what others wrote.
           yCollab(live.text, live.awareness, { undoManager: new Y.UndoManager(live.text) }),
           keymap.of([...yUndoManagerKeymap, indentWithTab, ...defaultKeymap]),
@@ -67,6 +68,10 @@ export function LiveEditor({ live, language, readOnly }: { live: LiveDoc; langua
       alive = false;
     };
   }, [language, live.text]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: user.current.reconfigure(editorPrefs(prefs, 'code')) });
+  }, [prefs, live.text]);
 
   return <div ref={host} className="cm-host live__editor" />;
 }

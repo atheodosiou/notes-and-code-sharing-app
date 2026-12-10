@@ -83,6 +83,7 @@ function Palette({ close }: { close: () => void }) {
         { id: 'action:snippet', title: 'New snippet', sub: 'Create', run: go('/new?type=snippet') },
         { id: 'action:note', title: 'New note', sub: 'Create', run: go('/new?type=note') },
         { id: 'action:paste', title: 'Open Quick paste', sub: 'Go to', run: go('/paste') },
+        { id: 'action:settings', title: 'Open Settings', sub: 'Go to', run: go('/settings') },
         {
           id: 'action:theme',
           title: 'Switch theme',
