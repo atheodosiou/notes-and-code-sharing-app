@@ -3,6 +3,7 @@ import { buildApp } from './app.js';
 import { backupDb } from './backup.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db/client.js';
+import { purgeClips } from './services/clips.js';
 import { purgeTrash } from './services/items.js';
 
 const config = loadConfig();
@@ -20,6 +21,14 @@ const purge = () => {
 };
 cron.schedule('15 3 * * *', purge);
 purge();
+
+// Every 15 minutes: delete Quick paste clips that are past their time.
+const purgeOldClips = () => {
+  const n = purgeClips(db);
+  if (n > 0) app.log.info({ removed: n }, 'Deleted old clips');
+};
+cron.schedule('*/15 * * * *', purgeOldClips);
+purgeOldClips();
 
 // Every night at 03:30: a copy of the database, keeping the last BACKUP_KEEP.
 if (config.BACKUP_DIR) {

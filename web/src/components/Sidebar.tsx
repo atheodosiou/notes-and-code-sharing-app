@@ -15,9 +15,11 @@ import {
   Search,
   Sun,
   Trash2,
+  Zap,
 } from 'lucide-react';
 import type { Folder } from '@notes/shared';
 import { api } from '../lib/api';
+import { useNewClips } from '../lib/clips';
 import { getDeviceName, setDeviceName } from '../lib/device';
 import { flattenFolders } from '../lib/folders';
 import { useDebounced, useListQuery, useOnline } from '../lib/hooks';
@@ -131,6 +133,8 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
   const navigate = useNavigate();
   const online = useOnline();
   const theme = useTheme();
+  const newClips = useNewClips();
+  const onPaste = location.pathname === '/paste';
   const [device, setDevice] = useState(getDeviceName);
   const [open, setOpen] = useState<string[]>(readOpen);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -193,6 +197,11 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
             <span className="nav-row__count">{n.count ?? ''}</span>
           </Link>
         ))}
+        <Link to="/paste" className={onPaste ? 'nav-row is-on' : 'nav-row'} aria-current={onPaste ? 'page' : undefined}>
+          <Zap size={variant === 'page' ? 19 : 16} aria-hidden />
+          <span className="nav-row__label">Quick paste</span>
+          {!onPaste && newClips > 0 && <span className="nav-row__new">{newClips} new</span>}
+        </Link>
         {variant === 'page' && (
           <Link to="/trash" className="nav-row">
             <Trash2 size={19} aria-hidden />

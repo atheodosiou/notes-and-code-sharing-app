@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ChevronLeft, Code2, FileText, Plus, Trash2, X } from 'lucide-react';
 import { nanoid } from 'nanoid/non-secure';
@@ -32,6 +32,12 @@ interface StoredDraft {
 
 const LAST_LANG = 'notes.lastLanguage';
 const draftKey = (id: string | undefined) => `notes.draft:${id ?? 'new'}`;
+/** Code handed over by another page, e.g. "Save as item" in Quick paste. */
+export interface EditorPrefill {
+  code: string;
+  language: string;
+}
+
 const newBlock = (language?: string): Block => ({ id: nanoid(8), language: language ?? localStorage.getItem(LAST_LANG) ?? 'Shell', filename: '', code: '' });
 const fromItem = (i: Item): Form => ({ type: i.type, title: i.title, body: i.body, blocks: i.blocks, tags: i.tags, folderId: i.folderId, pinned: i.pinned });
 const same = (a: Form, b: Form) => JSON.stringify(a) === JSON.stringify(b);
@@ -140,6 +146,7 @@ function LanguageSelect({ value, onChange, id }: { value: string; onChange: (v: 
 export function EditorPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
+  const prefill = (useLocation().state as { prefill?: EditorPrefill } | null)?.prefill;
   const isNew = !id;
   const { data: item, isLoading, error } = useItem(id);
   const { data: folders = [] } = useFolders();
@@ -174,7 +181,7 @@ export function EditorPage() {
     let start: Form | null = null;
     if (isNew) {
       const type: ItemType = params.get('type') === 'note' ? 'note' : 'snippet';
-      start = { type, title: '', body: '', blocks: type === 'snippet' ? [newBlock()] : [], tags: [], folderId: params.get('folder'), pinned: false };
+      start = { type, title: '', body: '', blocks: type === 'snippet' ? [{ ...newBlock(prefill?.language), code: prefill?.code ?? '' }] : [], tags: [], folderId: params.get('folder'), pinned: false };
     } else if (item) {
       start = fromItem(item);
       setBaseVersion(item.version);
@@ -184,7 +191,7 @@ export function EditorPage() {
     setInitial(start);
     const d = readDraft(id);
     if (d && !same(d.form, start)) setOfferDraft(d);
-  }, [form, isNew, item, id, params]);
+  }, [form, isNew, item, id, params, prefill]);
 
   // Keep a draft on this device while typing.
   useEffect(() => {

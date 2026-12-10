@@ -10,6 +10,7 @@ export const LIMITS = {
   tagName: 40,
   folderName: 80,
   deviceName: 60,
+  clip: 200_000,
 } as const;
 
 /** How long deleted items stay in Trash before they are removed for good. */
@@ -143,6 +144,30 @@ export interface Me {
 export interface ConflictBody {
   error: 'conflict';
   current: Item;
+}
+
+/** How long a clip stays in Quick paste. A setting in a later phase. */
+export const CLIP_TTL_HOURS = 24;
+
+export const clipInputSchema = z.object({
+  body: z
+    .string()
+    .max(LIMITS.clip)
+    .refine((s) => s.trim().length > 0, 'There is nothing to send'),
+});
+export type ClipInput = z.infer<typeof clipInputSchema>;
+
+export type ClipKind = 'text' | 'code' | 'link';
+
+export interface Clip {
+  id: string;
+  body: string;
+  kind: ClipKind;
+  /** An editor language name ("YAML", "Shell"), for code clips only. */
+  language: string | null;
+  device: string | null;
+  createdAt: string;
+  expiresAt: string;
 }
 
 export function untitled(item: { title: string; type: ItemType }): string {

@@ -9,6 +9,7 @@ export const keys = {
   folders: ['folders'] as const,
   items: (q: Partial<ListQuery>) => ['items', q] as const,
   item: (id: string) => ['item', id] as const,
+  clips: ['clips'] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: api.me, staleTime: Infinity });
@@ -19,6 +20,9 @@ export const useItems = (q: Partial<ListQuery>) =>
   useQuery({ queryKey: keys.items(q), queryFn: () => api.items(q), placeholderData: (prev) => prev });
 export const useItem = (id: string | undefined) =>
   useQuery({ queryKey: keys.item(id ?? ''), queryFn: () => api.item(id!), enabled: !!id, retry: (n, e) => (e as { status?: number }).status !== 404 && n < 2 });
+
+/** Quick paste: every 10s while the page is visible, and when you come back to it. */
+export const useClips = () => useQuery({ queryKey: keys.clips, queryFn: api.clips, refetchInterval: 10_000, refetchOnWindowFocus: 'always' });
 
 /** Everything a change can affect: lists, counts, folders, tags. */
 export function useRefreshAll() {

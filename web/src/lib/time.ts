@@ -25,3 +25,11 @@ export function dayLabel(iso: string): string {
   if (isYesterday(d)) return `Yesterday ${format(d, 'HH:mm')}`;
   return format(d, 'MMM d');
 }
+
+/** What is left until a moment in the future: "23 h", "45 min", "6 days". */
+export function timeLeft(iso: string): string {
+  const mins = Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 60000));
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.round(mins / 60);
+  return hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`;
+}

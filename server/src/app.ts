@@ -9,6 +9,7 @@ import { LIMITS, listQuerySchema, type ConflictBody, type Me } from '@notes/shar
 import { registerAuth } from './auth.js';
 import type { Config } from './config.js';
 import type { DB } from './db/client.js';
+import { clearClips, createClip, listClips } from './services/clips.js';
 import { HttpError } from './services/errors.js';
 import { createFolder, deleteFolder, listFolders, updateFolder } from './services/folders.js';
 import {
@@ -126,6 +127,11 @@ export async function buildApp(db: DB, config: Config): Promise<FastifyInstance>
     return reply.code(204).send();
   });
   app.delete('/api/trash', async (req) => ({ deleted: emptyTrash(db, uid(req)) }));
+
+  /* ---------------- quick paste ---------------- */
+  app.get('/api/clips', async (req) => listClips(db, uid(req)));
+  app.post('/api/clips', async (req, reply) => reply.code(201).send(createClip(db, uid(req), req.body, deviceOf(req))));
+  app.delete('/api/clips', async (req) => ({ deleted: clearClips(db, uid(req)) }));
 
   /* ---------------- web app ---------------- */
   const dist = path.resolve(config.WEB_DIST);

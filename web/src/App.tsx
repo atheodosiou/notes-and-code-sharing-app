@@ -3,6 +3,7 @@ import { useMe } from './lib/queries';
 import { BrowsePage } from './pages/BrowsePage';
 import { EditorPage } from './pages/EditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { QuickPastePage } from './pages/QuickPastePage';
 import { Shell } from './pages/Shell';
 import { TrashPage } from './pages/TrashPage';
 import type { ApiError } from './lib/api';
@@ -31,6 +32,7 @@ export function App() {
       <Route path="/i/:id" element={<Shell />} />
       <Route path="/i/:id/edit" element={<EditorPage />} />
       <Route path="/new" element={<EditorPage />} />
+      <Route path="/paste" element={<QuickPastePage />} />
       <Route path="/trash" element={<TrashPage />} />
       <Route path="/browse" element={<BrowsePage />} />
       <Route path="*" element={<NotFoundPage />} />

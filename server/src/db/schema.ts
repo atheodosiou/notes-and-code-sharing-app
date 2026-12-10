@@ -145,3 +145,21 @@ export const itemTags = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.itemId, t.tagId] }), index('item_tags_tag_idx').on(t.tagId)],
 );
+
+/** Quick paste: short-lived clips passed between your devices. */
+export const clips = sqliteTable(
+  'clips',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    kind: text('kind', { enum: ['text', 'code', 'link'] }).notNull(),
+    /** Guessed language of a code clip. */
+    language: text('language'),
+    device: text('device'),
+    createdAt: ts('created_at').notNull().default(now),
+  },
+  (t) => [index('clips_user_idx').on(t.userId, t.createdAt)],
+);

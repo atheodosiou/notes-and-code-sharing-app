@@ -1,4 +1,5 @@
 import type {
+  Clip,
   ConflictBody,
   Counts,
   Folder,
@@ -77,5 +78,9 @@ export const api = {
   trashItem: (id: string) => request<Item>('DELETE', `/api/items/${id}`),
   restoreItem: (id: string) => request<Item>('POST', `/api/items/${id}/restore`),
   deleteForever: (id: string) => request<void>('DELETE', `/api/trash/${id}`),
+  clips: () => request<Clip[]>('GET', '/api/clips'),
+  createClip: (body: string) => request<Clip>('POST', '/api/clips', { body }),
+  clearClips: () => request<{ deleted: number }>('DELETE', '/api/clips'),
+
   emptyTrash: () => request<{ deleted: number }>('DELETE', '/api/trash'),
 };

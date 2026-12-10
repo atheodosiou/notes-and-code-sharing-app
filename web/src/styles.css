@@ -588,6 +588,15 @@ kbd {
   background: var(--warn-t);
 }
 
+.nav-row__new {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* Dropdown menu */
 .menu {
   min-width: 180px;
@@ -1602,6 +1611,107 @@ body:has(.m-actions) .toast-viewport {
   overflow-wrap: anywhere;
   max-height: 60vh;
   overflow-y: auto;
+}
+
+/* ------------------------------------------------------------------
+   Quick paste
+   ------------------------------------------------------------------ */
+.paste {
+  max-width: 860px;
+}
+.paste__box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.paste__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+.paste__input {
+  display: block;
+  width: 100%;
+  min-height: 180px;
+  padding: 14px 16px;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: var(--code-size);
+  line-height: 1.7;
+}
+.paste__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-top: 1px solid var(--line);
+}
+.paste__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.clips {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.clip__head,
+.clip__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.clip__who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.clip__who strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.clip__body {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.6;
+}
+.clip__body--code {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--code);
+  font-family: var(--mono);
+  font-size: var(--code-size);
+}
+.clip__body a {
+  color: var(--accent);
+}
+.app--mobile .clip__foot .btn {
+  height: 44px;
 }
 
 /* ------------------------------------------------------------------
