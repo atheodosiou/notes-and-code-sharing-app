@@ -162,7 +162,9 @@ export function ConfirmDialog({
   danger,
   onConfirm,
   onClose,
+  children,
 }: {
+  children?: ReactNode;
   title: string;
   text: ReactNode;
   confirm: string;
@@ -178,6 +180,7 @@ export function ConfirmDialog({
         <AlertDialog.Content className="dialog">
           <AlertDialog.Title className="dialog__title">{title}</AlertDialog.Title>
           <AlertDialog.Description className="dialog__text">{text}</AlertDialog.Description>
+          {children}
           <div className="dialog__actions">
             <AlertDialog.Cancel asChild>
               <button className="btn">Cancel</button>

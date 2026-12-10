@@ -1,11 +1,23 @@
 // Fills an empty app with the examples from the design, so you can try it out.
-// Usage: node scripts/seed.mjs http://localhost:3000
-const base = process.argv[2] ?? 'http://localhost:3000';
+// Usage: node scripts/seed.mjs http://localhost:3000 you@example.com 'your password'
+// The email and password of an account you made; leave them out with AUTH_MODE=dev.
+const [base = 'http://localhost:3000', email, password] = process.argv.slice(2);
+
+let cookie = '';
+if (email) {
+  const res = await fetch(base + '/api/auth/sign-in/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error(`Could not sign in (${res.status}). Is the account activated?`);
+  cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+}
 
 async function call(method, path, body, device = 'Work laptop') {
   const res = await fetch(base + path, {
     method,
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), 'X-Device-Name': encodeURIComponent(device) },
+    headers: { ...(cookie ? { cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), 'X-Device-Name': encodeURIComponent(device) },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);

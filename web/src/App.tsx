@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { CommandPalette } from './components/CommandPalette';
 import { useMe } from './lib/queries';
 import { useSettingsSync } from './lib/settings';
+import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages';
 import { SettingsPage } from './pages/SettingsPage';
 import { BrowsePage } from './pages/BrowsePage';
 import { EditorPage } from './pages/EditorPage';
@@ -47,27 +48,33 @@ export function App() {
       </Routes>
     );
   }
+  // The pages for people who are not signed in yet.
+  if (['/login', '/register', '/forgot-password', '/reset-password'].includes(pathname)) {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+      </Routes>
+    );
+  }
   return <PrivateApp />;
 }
 
 function PrivateApp() {
   const me = useMe();
+  const { pathname } = useLocation();
   useSettingsSync();
   const status = (me.error as ApiError | null)?.status;
 
-  if (status === 401 || status === 403) {
-    return (
-      <div className="page page--center">
-        <div className="empty">
-          <h2>{status === 403 ? 'This account is not allowed here' : 'Please sign in'}</h2>
-          <p>{status === 403 ? 'Sign in with the account that owns these notes.' : 'Your session ended. Reload the page to sign in again.'}</p>
-          <button className="btn btn--primary" onClick={() => window.location.reload()}>
-            Reload
-          </button>
-        </div>
-      </div>
-    );
+  if (status === 401) {
+    const from = pathname + window.location.search;
+    return <Navigate to={from === '/' ? '/login' : `/login?next=${encodeURIComponent(from)}`} replace />;
   }
+
+  // Nothing of the app is drawn before we know who is looking.
+  if (me.isPending) return loading;
 
   return (
     <>

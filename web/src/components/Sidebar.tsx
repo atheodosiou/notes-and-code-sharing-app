@@ -27,8 +27,9 @@ import { useNewClips } from '../lib/clips';
 import { getDeviceName, setDeviceName } from '../lib/device';
 import { flattenFolders } from '../lib/folders';
 import { useDebounced, useListQuery, useOnline } from '../lib/hooks';
-import { useCounts, useFolders, useRefreshAll, useTags } from '../lib/queries';
+import { useCounts, useFolders, useMe, useRefreshAll, useTags } from '../lib/queries';
 import { useTheme } from '../lib/theme';
+import { Avatar } from './Avatar';
 import { ConfirmDialog, DeviceDialog, FolderDialog } from './Dialogs';
 import { useToast } from './Toaster';
 
@@ -124,6 +125,7 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
   const navigate = useNavigate();
   const online = useOnline();
   const theme = useTheme();
+  const { data: me } = useMe();
   const newClips = useNewClips();
   const onPaste = location.pathname === '/paste';
   const [device, setDevice] = useState(getDeviceName);
@@ -278,6 +280,16 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
             ))}
           </div>
         </div>
+      )}
+
+      {me?.authMode === 'accounts' && (
+        <Link to="/settings" className="who">
+          <Avatar me={me} />
+          <span className="who__text">
+            <span className="who__name">{me.name ?? me.email}</span>
+            {me.name && <span className="who__email">{me.email}</span>}
+          </span>
+        </Link>
       )}
 
       <div className="sidebar__foot">

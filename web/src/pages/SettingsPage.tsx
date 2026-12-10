@@ -2,11 +2,13 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { CLIP_HOUR_CHOICES, TAB_SIZE_CHOICES, TRASH_DAY_CHOICES, clipHoursLabel, type Settings, type SettingsPatch } from '@notes/shared';
+import { AccountSection } from '../components/AccountSection';
 import { DataSection } from '../components/DataSection';
 import { Sidebar } from '../components/Sidebar';
 import { languageOptions } from '../lib/codemirror';
 import { useIsMobile } from '../lib/hooks';
 import { usePrefs } from '../lib/prefs';
+import { useMe } from '../lib/queries';
 import { useSaveSettings } from '../lib/settings';
 
 function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
@@ -49,6 +51,7 @@ export function SettingsPage() {
   const mobile = useIsMobile();
   const p: Settings = usePrefs();
   const save = useSaveSettings();
+  const { data: me } = useMe();
   const set = (patch: SettingsPatch) => save(patch);
 
   const content = (
@@ -57,6 +60,8 @@ export function SettingsPage() {
         <h1 className="page__title">Settings</h1>
         <p className="muted">Saved with your account, so they are the same on every device.</p>
       </div>
+
+      {me?.authMode === 'accounts' && <AccountSection me={me} />}
 
       <Section title="Appearance">
         <Choice label="Theme" value={p.theme} options={options([['light', 'Light'], ['dark', 'Dark'], ['system', 'System']])} onChange={(theme) => set({ theme })} />

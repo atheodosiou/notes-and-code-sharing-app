@@ -27,7 +27,7 @@ export const account = sqliteTable(
     id: text('id').primaryKey(),
     /** The user's id at the provider (GitHub user id, Google sub, Access sub). */
     accountId: text('account_id').notNull(),
-    /** 'cloudflare-access' today; 'google', 'github', ... in phase 2. */
+    /** 'credential' (email and password) or 'github'; 'dev' without a login. */
     providerId: text('provider_id').notNull(),
     userId: text('user_id')
       .notNull()

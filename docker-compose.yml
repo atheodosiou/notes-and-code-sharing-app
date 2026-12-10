@@ -1,6 +1,5 @@
-# Two containers:
-#   app          the notes app (only reachable from this machine and from cloudflared)
-#   cloudflared  the Cloudflare Tunnel: brings notes.<your domain> here without opening any port
+# The notes app, reachable only from this machine: nginx (deploy/nginx.conf)
+# brings visitors to it over HTTPS.
 services:
   app:
     build: .
@@ -10,20 +9,8 @@ services:
     volumes:
       - notes-data:/data
     ports:
-      # Only this machine can open it directly (for checks and the first look).
       - "127.0.0.1:3000:3000"
 
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment:
-      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
-    depends_on:
-      app:
-        condition: service_healthy
-    profiles: ["tunnel"]
-
 volumes:
-  # The database and the nightly backups live here.
+  # The database, the nightly backups and the app's secrets live here.
   notes-data:

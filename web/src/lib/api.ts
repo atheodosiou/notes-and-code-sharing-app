@@ -77,6 +77,7 @@ const qs = (q: Partial<ListQuery>) => {
 
 export const api = {
   me: () => request<Me>('GET', '/api/me'),
+  usage: () => request<{ used: number; limit: number }>('GET', '/api/account/usage'),
   counts: () => request<Counts>('GET', '/api/counts'),
   tags: () => request<{ name: string; count: number }[]>('GET', '/api/tags'),
 
