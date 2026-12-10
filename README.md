@@ -3,14 +3,20 @@
 Private notes and code snippets you can reach from work and from home.
 One small app on your own VM, behind Cloudflare.
 
-**Phase 1 (this version):** notes and snippets, folders, tags, full-text search
-(titles, text and code), pin, Trash with 30-day restore, light/dark, desktop and
-phone layouts, drafts kept on the device, and a warning when the same note was
-changed on another device.
+**What it does:** notes and snippets, folders, tags, full-text search (titles,
+text and code), pin, Trash with 30-day restore, light/dark, desktop and phone
+layouts, drafts kept on the device, and a warning when the same note was changed
+on another device. Plus:
 
-**Next phases:** Quick paste, Ctrl K palette, read-only share links, live
-sessions, settings and export, then in-app logins (Google, GitHub, ...) and the
-privacy work.
+- **Quick paste**: a clipboard between your devices. Clips are deleted after 24
+  hours unless you save them as an item.
+- **Ctrl K** (Cmd K on a Mac): search from anywhere. Enter copies a snippet,
+  Ctrl Enter opens it.
+- **Share links**: one item, read-only, no sign-in, for 1 hour, 1 day, 7 days,
+  for good, or until it is first opened.
+
+**Next phases:** live sessions, settings and export, then in-app logins (Google,
+GitHub, ...) and the privacy work.
 
 ---
 
@@ -30,6 +36,7 @@ Other commands:
 
 ```bash
 pnpm test        # server tests
+pnpm e2e         # build, then browser tests (Edge on Windows; PW_CHANNEL=chrome elsewhere)
 pnpm typecheck
 pnpm build       # web/dist + server/dist
 ```
@@ -73,6 +80,31 @@ The app double-checks every request: it only answers if Cloudflare's signed
 token is valid **and** the email is in `ALLOWED_EMAILS`. Someone who finds
 the VM's address still gets nothing.
 
+### 4. Let guests open share links
+
+Share links must work without signing in, so these paths skip Cloudflare Access.
+The app itself still demands a login for everything else under `/api/`.
+
+1. Zero Trust → **Access → Applications → Add → Self-hosted**, e.g. `notes public`.
+2. Add these paths on `notes.theodosiou.me` (if one application will not take
+   them all, put the rest in a second one with the same policy):
+
+   | Path | Why |
+   | --- | --- |
+   | `s/*` | the shared page |
+   | `api/public/*` | the one shared item |
+   | `assets/*` | the page's scripts, styles and fonts |
+   | `theme-boot.js` | light or dark |
+   | `favicon.svg` | the tab icon |
+
+3. Policy: action **Bypass**, Include → **Everyone**.
+4. Check it: share an item and open the link in a private window. You should see
+   the item without a login. Then open `https://notes.theodosiou.me/` in the same
+   window: it must still ask you to sign in.
+
+`assets/*` is the app's own program code, with none of your data in it.
+Set `SHARE_NAME` in `.env` if guests should see "Shared by <name>".
+
 ### Update
 
 ```bash
@@ -92,6 +124,12 @@ Every night at 03:30 the app writes a copy of the database to
 docker compose cp app:/data/backups ./backups
 ```
 
+Next to the database is `share.key`, the secret behind share links. It is left
+out of the backups on purpose, so a copied backup opens no links. If you restore
+on a new VM without it, existing links keep working but can no longer be copied
+from the app. To keep that too, copy `/data/share.key` somewhere safe, apart
+from the backups.
+
 Restore: stop the app, copy a backup over `/data/notes.db`, start it again.
 
 ## How it is built
@@ -110,10 +148,15 @@ shared/   Types and validation (zod) used by both.
 - **Drafts**: while you type, the editor keeps a draft in the browser. Closing
   the tab or losing the network loses nothing.
 - **Trash**: deleted items stay 30 days, then a nightly job removes them.
+- **Share links**: the address holds a 32-character token made from the link's id
+  and `share.key`. The database stores only its SHA-256 hash. The public API
+  returns the title, text, code, tags, dates and your display name, nothing else,
+  and allows 30 requests a minute per visitor. Tokens are left out of the log.
+  Trashing an item stops its links for good.
 - **Security**: strict Content Security Policy (no outside scripts, fonts or
   styles are loaded), Markdown is sanitised, rate limits on the API.
 
-### Ready for more login providers (phase 2)
+### Ready for more login providers (a later phase)
 
 The `user`, `account`, `session` and `verification` tables follow
 [Better Auth](https://www.better-auth.com)'s schema. Each way of signing in is
