@@ -348,6 +348,8 @@ kbd {
   overflow: visible;
 }
 .detail-col {
+  /* Holds the hidden file input, which would otherwise stretch the whole page. */
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow-y: auto;

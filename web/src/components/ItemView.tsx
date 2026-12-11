@@ -15,6 +15,7 @@ import { LiveButton } from './LiveButton';
 import { ConfirmDialog, FolderDialog, MoveDialog } from './Dialogs';
 import { Markdown } from './Markdown';
 import { ShareDialog } from './ShareDialog';
+import { listTitle } from './ItemList';
 import { NotFoundCard } from './States';
 import { useToast } from './Toaster';
 
@@ -22,7 +23,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
   const prefs = usePrefs();
   const { data: item, isLoading, error } = useItem(id);
   const { data: folders = [] } = useFolders();
-  const { search } = useListQuery();
+  const { query, search } = useListQuery();
   const patch = usePatchItem();
   const refresh = useRefreshAll();
   const toast = useToast();
@@ -81,7 +82,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
         {mobile ? (
           <Link to={back} className="back-link">
             <ChevronLeft size={20} strokeWidth={2.2} aria-hidden />
-            Notes
+            {listTitle(query, folders)}
           </Link>
         ) : (
           <span className="crumb">{path ?? 'No folder'}</span>

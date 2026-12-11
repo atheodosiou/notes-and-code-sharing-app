@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { Code2, FileText, Folder as FolderIcon, Lock, Moon, Pin, Plus, SearchX, Sun } from 'lucide-react';
-import { untitled, type ItemSummary } from '@notes/shared';
+import { untitled, type Folder, type ItemSummary, type ListQuery } from '@notes/shared';
 import { langLabel } from '../lib/codemirror';
 import { folderPath } from '../lib/folders';
 import { useListQuery, useOnline } from '../lib/hooks';
@@ -11,6 +11,13 @@ import { shortTime } from '../lib/time';
 import { NewMenu, SearchBox } from './Sidebar';
 
 const VIEW_TITLES = { all: 'All items', notes: 'Notes', snippets: 'Snippets', pinned: 'Pinned', trash: 'Trash' } as const;
+
+/** What the list on screen is called. */
+export function listTitle(query: Partial<ListQuery>, folders: Folder[]): string {
+  if (query.q) return 'Search';
+  if (query.folder) return folderPath(folders, query.folder)?.split(' / ').pop() ?? 'Folder';
+  return query.tag ? `#${query.tag}` : VIEW_TITLES[query.view ?? 'all'];
+}
 
 function Row({ item, active, search }: { item: ItemSummary; active: boolean; search: string }) {
   const isCode = item.type === 'snippet';
