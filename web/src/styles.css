@@ -2434,3 +2434,82 @@ body:has(.m-actions) .toast-viewport {
     flex: 1 1 140px;
   }
 }
+
+/* ------------------------------------------------------------------
+   Nothing is wider than the screen
+   ------------------------------------------------------------------ */
+/* Long names without spaces break instead of pushing the layout out. */
+.dialog,
+.clip__who,
+.article__head,
+.article__meta,
+.t th,
+.t td {
+  overflow-wrap: anywhere;
+}
+.clip__who {
+  min-width: 0;
+}
+.clip__who > span:last-child {
+  min-width: 0;
+}
+.tag {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tag--edit {
+  height: auto;
+  min-height: 28px;
+}
+
+/* iOS zooms into a field with text under 16px, and then the page slides sideways. */
+@media (max-width: 860px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select,
+  .cm-editor:has(.cm-content[contenteditable='true']),
+  .cm-editor:has(.cm-content[contenteditable='true']) .cm-scroller,
+  .cm-editor .cm-content[contenteditable='true'] {
+    font-size: 16px !important;
+  }
+}
+
+/* On a phone the tables of Trash and Shared links become one card per row. */
+@media (max-width: 860px) {
+  .t {
+    display: block;
+    min-width: 0;
+  }
+  .t thead {
+    display: none;
+  }
+  .t tbody,
+  .t tr,
+  .t tbody th,
+  .t td {
+    display: block;
+  }
+  .t tr {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .t tr:last-child {
+    border-bottom: 0;
+  }
+  .t tbody th,
+  .t tbody td {
+    padding: 3px 0;
+    border: 0;
+    text-align: left !important;
+  }
+  .t td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+  }
+  .t td .row-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+}

@@ -100,11 +100,11 @@ export function SharedLinksPage() {
                         <span className="mono muted small">{l.path ? `${l.path.slice(0, 6)}…` : '/s/…'}</span>
                       </span>
                     </th>
-                    <td className="muted">{l.folderPath ?? 'No folder'}</td>
-                    <td>
+                    <td className="muted" data-label="Folder">{l.folderPath ?? 'No folder'}</td>
+                    <td data-label="Expires">
                       <Expires link={l} />
                     </td>
-                    <td className="muted">{openedText(l.viewCount, l.lastViewedAt)}</td>
+                    <td className="muted" data-label="Opened">{openedText(l.viewCount, l.lastViewedAt)}</td>
                     <td style={{ textAlign: 'right' }}>
                       <span className="row-actions row-actions--end">
                         {l.expired ? (

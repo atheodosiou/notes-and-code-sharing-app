@@ -96,9 +96,9 @@ export function TrashPage() {
                           <span className="mono muted small">{it.type === 'snippet' ? `${langLabel(it.language)} · snippet` : 'note'}</span>
                         </span>
                       </th>
-                      <td className="muted">{it.folderPath ?? 'No folder'}</td>
-                      <td>{it.deletedAt ? dayLabel(it.deletedAt) : ''}</td>
-                      <td className={left <= 1 ? 'warn-text' : undefined}>{left <= 1 ? 'Within a day' : `${left} days`}</td>
+                      <td className="muted" data-label="Was in">{it.folderPath ?? 'No folder'}</td>
+                      <td data-label="Deleted">{it.deletedAt ? dayLabel(it.deletedAt) : ''}</td>
+                      <td data-label="Gone in" className={left <= 1 ? 'warn-text' : undefined}>{left <= 1 ? 'Within a day' : `${left} days`}</td>
                       <td style={{ textAlign: 'right' }}>
                         <span className="row-actions row-actions--end">
                           <button className="btn btn--sm" onClick={() => restore(it)}>
