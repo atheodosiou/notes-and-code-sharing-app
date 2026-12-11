@@ -3,6 +3,19 @@ import type { DB } from '../db/client.js';
 
 type Tx = Pick<DB, '$client'>;
 
+/**
+ * Lower case without accents, for both the index and the query. SQLite only strips
+ * Latin ones, so Greek words would need the exact tonos to be found.
+ */
+export function fold(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/ς/g, 'σ');
+}
+
 /** Replaces the search entry of one item. */
 export function indexItem(
   db: Tx,
@@ -14,10 +27,10 @@ export function indexItem(
   c.prepare('DELETE FROM items_fts WHERE item_id = ?').run(item.id);
   c.prepare('INSERT INTO items_fts (item_id, title, body, code, tags) VALUES (?, ?, ?, ?, ?)').run(
     item.id,
-    item.title,
-    item.body,
-    code,
-    tags.join(' '),
+    fold(item.title),
+    fold(item.body),
+    fold(code),
+    fold(tags.join(' ')),
   );
 }
 
@@ -33,13 +46,27 @@ export function unindexItems(db: Tx, ids: string[]): void {
  * Returns null when there is nothing to search for.
  */
 export function toFtsQuery(q: string): string | null {
-  const words = q
-    .normalize('NFKC')
+  const words = fold(q)
     .split(/[^\p{L}\p{N}_]+/u)
     .filter(Boolean)
     .slice(0, 12);
   if (words.length === 0) return null;
   return words.map((w) => `"${w}"*`).join(' ');
+}
+
+/** Bumped whenever the way text is indexed changes. */
+const INDEX_VERSION = 1;
+
+/** Rewrites the whole index once after such a change. */
+export function upgradeIndex(db: Tx): void {
+  const c = db.$client;
+  if ((c.pragma('user_version', { simple: true }) as number) >= INDEX_VERSION) return;
+  c.transaction(() => {
+    const rows = c.prepare('SELECT id, title, body, blocks FROM items').all() as { id: string; title: string; body: string; blocks: string }[];
+    const tags = c.prepare('SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = ?').pluck();
+    for (const row of rows) indexItem(db, { ...row, blocks: JSON.parse(row.blocks) as Block[] }, tags.all(row.id) as string[]);
+    c.pragma(`user_version = ${INDEX_VERSION}`);
+  })();
 }
 
 /** Item ids that match, best match first. */

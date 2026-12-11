@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { backupDb } from '../src/backup.js';
 import { purgeTrash } from '../src/services/items.js';
+import { upgradeIndex } from '../src/services/search.js';
 
 let db: DB;
 let app: FastifyInstance;
@@ -82,6 +83,18 @@ describe('items', () => {
     expect(await q('k8s')).toEqual(['Migration plan']);
     expect(await q('"); DROP TABLE items; --')).toEqual([]);
     expect(await q('nothing-like-this')).toEqual([]);
+  });
+
+  it('ignores accents and case, in Greek too, also for items indexed the old way', async () => {
+    await api('POST', '/api/items', { type: 'note', title: 'Καθαρισμός', body: 'Οδηγίες για τον δίσκο στο café', tags: ['Εργασία'] });
+    const q = async (s: string) => (await api('GET', `/api/items?q=${encodeURIComponent(s)}`)).json().length;
+    for (const s of ['καθαρισμος', 'ΚΑΘΑΡΙΣΜΟΣ', 'Καθαρισμός', 'οδηγιεσ', 'ΔΙΣΚΟ', 'cafe', 'εργασια']) expect(await q(s), s).toBe(1);
+
+    db.$client.prepare("UPDATE items_fts SET title = 'Καθαρισμός', body = '', tags = ''").run();
+    db.$client.pragma('user_version = 0');
+    upgradeIndex(db);
+    expect(await q('καθαρισμος')).toBe(1);
+    expect(await q('εργασια')).toBe(1);
   });
 
   it('rejects bad input with a readable message', async () => {

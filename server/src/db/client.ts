@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { upgradeIndex } from '../services/search.js';
 import * as schema from './schema.js';
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
@@ -26,5 +27,6 @@ export function openDb(file: string): DB {
   sqlite.pragma('synchronous = NORMAL');
   const db = drizzle(sqlite, { schema }) as DB;
   migrate(db, { migrationsFolder: migrationsFolder() });
+  upgradeIndex(db);
   return db;
 }
