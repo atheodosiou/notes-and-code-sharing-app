@@ -109,7 +109,8 @@ export async function buildApp(db: DB, config: Config, mailer: Mailer = createMa
   });
 
   await app.register(rateLimit, {
-    max: 600,
+    // Without a login there is one trusted user, and the browser tests send a lot at once.
+    max: config.AUTH_MODE === 'dev' ? 10_000 : 600,
     timeWindow: '1 minute',
   });
 
