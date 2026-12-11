@@ -7,6 +7,7 @@ import { LIMITS, tagNameSchema, untitled, type Block, type Item, type ItemType }
 import { CodeEditor } from '../components/CodeMirror';
 import { getPrefs } from '../lib/prefs';
 import { CompareDialog } from '../components/Dialogs';
+import { ConfirmDialog } from '../components/Dialogs';
 import { NotFoundCard } from '../components/States';
 import { useToast } from '../components/Toaster';
 import { api, ApiError, ConflictError } from '../lib/api';
@@ -174,6 +175,7 @@ export function EditorPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [discarding, setDiscarding] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
   // Start the form once, from the item or from the "New" choice.
@@ -264,9 +266,14 @@ export function EditorPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
 
-  const cancel = () => {
-    writeDraft(id, null);
+  const leave = () => {
+    // A draft that is still on offer was not touched, so it stays.
+    if (!offerDraft) writeDraft(id, null);
     navigate(isNew ? `/${listSearch}` : `/i/${id}${listSearch}`);
+  };
+  const cancel = () => {
+    if (form && initial && !same(form, initial)) setDiscarding(true);
+    else leave();
   };
 
   if (!isNew && (error as ApiError | null)?.status === 404) {
@@ -289,7 +296,12 @@ export function EditorPage() {
             Cancel
           </button>
         ) : (
-          <Link to={isNew ? `/${listSearch}` : `/i/${id}${listSearch}`} className="back-link" onClick={() => writeDraft(id, null)}>
+          <Link to={isNew ? `/${listSearch}` : `/i/${id}${listSearch}`} className="back-link"
+            onClick={(e) => {
+              e.preventDefault();
+              cancel();
+            }}
+          >
             <ChevronLeft size={16} aria-hidden />
             {isNew ? 'All items' : 'Back'}
           </Link>
@@ -319,6 +331,20 @@ export function EditorPage() {
           </button>
         </div>
       </header>
+
+      {discarding && (
+        <ConfirmDialog
+          title="Discard changes?"
+          text="What you changed since the last save will be lost."
+          confirm="Discard"
+          danger
+          onClose={() => setDiscarding(false)}
+          onConfirm={() => {
+            writeDraft(id, null);
+            navigate(isNew ? `/${listSearch}` : `/i/${id}${listSearch}`);
+          }}
+        />
+      )}
 
       <main className="editor">
         {!online && (
