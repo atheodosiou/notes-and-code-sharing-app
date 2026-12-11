@@ -199,12 +199,10 @@ export function Sidebar({ variant = 'desktop' }: { variant?: 'desktop' | 'page' 
           <Radio size={variant === 'page' ? 19 : 16} aria-hidden />
           <span className="nav-row__label">Live sessions</span>
         </Link>
-        {variant === 'page' && (
-          <Link to="/shared" className="nav-row">
-            <Link2 size={19} aria-hidden />
-            <span className="nav-row__label">Shared links</span>
-          </Link>
-        )}
+        <Link to="/shared" className="nav-row">
+          <Link2 size={variant === 'page' ? 19 : 16} aria-hidden />
+          <span className="nav-row__label">Shared links</span>
+        </Link>
         {variant === 'page' && (
           <Link to="/trash" className="nav-row">
             <Trash2 size={19} aria-hidden />

@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { Code2, FileText, Folder as FolderIcon, Lock, Moon, Pin, Plus, SearchX, Sun } from 'lucide-react';
+import { Code2, FileText, Folder as FolderIcon, Lock, Menu as MenuIcon, Moon, Pin, Plus, SearchX, Sun } from 'lucide-react';
 import { untitled, type Folder, type ItemSummary, type ListQuery } from '@notes/shared';
 import { langLabel } from '../lib/codemirror';
 import { folderPath } from '../lib/folders';
@@ -75,8 +75,8 @@ function MobileHeader({ title }: { title: string }) {
             {online ? 'Synced' : 'Offline, will sync later'}
           </span>
         </div>
-        <Link to="/browse" className="icon-btn icon-btn--box icon-btn--lg" aria-label="Folders and tags">
-          <FolderIcon size={18} aria-hidden />
+        <Link to="/browse" className="icon-btn icon-btn--box icon-btn--lg" aria-label="Menu">
+          <MenuIcon size={18} aria-hidden />
         </Link>
         <button className="icon-btn icon-btn--box icon-btn--lg" onClick={theme.toggle} aria-label={theme.dark ? 'Switch to light theme' : 'Switch to dark theme'}>
           {theme.dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
