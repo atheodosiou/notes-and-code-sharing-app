@@ -69,7 +69,11 @@ function uid(req: FastifyRequest): string {
 }
 
 /** A share link in a log would be a working link for whoever reads the log. */
-export const hideToken = (url: string) => url.replace(/\/s\/[^/?#]+/, '/s/[hidden]');
+/** Share, activation, password and GitHub secrets never reach the log. */
+export const hideToken = (url: string) =>
+  url
+    .replace(/\/(s|reset-password)\/[^/?#]+/, '/$1/[hidden]')
+    .replace(/([?&](?:token|code|state)=)[^&#]*/g, '$1[hidden]');
 
 type IdParams = { Params: { id: string } };
 

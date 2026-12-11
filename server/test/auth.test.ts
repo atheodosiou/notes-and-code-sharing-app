@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { LIMITS } from '@notes/shared';
 import { purgeUnverified } from '../src/accounts.js';
-import { buildApp } from '../src/app.js';
+import { buildApp, hideToken } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { openDb, type DB } from '../src/db/client.js';
 import type { Mail } from '../src/mail.js';
@@ -148,5 +148,17 @@ describe('accounts', () => {
 
   it('will not start in production without a way to send email', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/RESEND_API_KEY/);
+  });
+});
+
+describe('log', () => {
+  it('never holds the secrets that travel in an address', () => {
+    expect(hideToken('/s/abc123')).toBe('/s/[hidden]');
+    expect(hideToken('/api/public/s/abc123')).toBe('/api/public/s/[hidden]');
+    expect(hideToken('/api/auth/verify-email?token=abc.def&callbackURL=%2F')).toBe('/api/auth/verify-email?token=[hidden]&callbackURL=%2F');
+    expect(hideToken('/api/auth/reset-password/abc123?callbackURL=%2F')).toBe('/api/auth/reset-password/[hidden]?callbackURL=%2F');
+    expect(hideToken('/reset-password?token=abc123')).toBe('/reset-password?token=[hidden]');
+    expect(hideToken('/api/auth/callback/github?code=abc&state=def')).toBe('/api/auth/callback/github?code=[hidden]&state=[hidden]');
+    expect(hideToken('/api/items?q=docker')).toBe('/api/items?q=docker');
   });
 });
