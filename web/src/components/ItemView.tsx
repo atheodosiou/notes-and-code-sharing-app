@@ -52,6 +52,20 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
   const path = folderPath(folders, item.folderId);
   const back = `/${search}`;
 
+  const saveBody = async (body: string) => {
+    const { type, title, blocks, tags, folderId, pinned, version } = item;
+    // Shown at once; the server has the last word.
+    qc.setQueryData(keys.item(item.id), { ...item, body });
+    try {
+      const saved = await api.updateItem(item.id, { type, title, body, blocks, tags, folderId, pinned, baseVersion: version });
+      qc.setQueryData(keys.item(item.id), saved);
+      refresh();
+    } catch (e) {
+      await qc.invalidateQueries({ queryKey: keys.item(item.id) });
+      toast((e as Error).message || 'Could not save', { icon: 'none' });
+    }
+  };
+
   const moveToTrash = async () => {
     await api.trashItem(item.id);
     // Leave the page first, so it never shows the item as "in Trash" for a moment.
@@ -138,7 +152,7 @@ export function ItemView({ id, mobile }: { id: string; mobile: boolean }) {
           </div>
         </header>
 
-        {item.body.trim() && <Markdown text={item.body} />}
+        {item.body.trim() && <Markdown text={item.body} onChange={saveBody} />}
         {item.blocks.map((b) => (
           <CodeBlock key={b.id} code={b.code} language={b.language} filename={b.filename} />
         ))}
