@@ -122,6 +122,11 @@ export async function buildApp(db: DB, config: Config, mailer: Mailer = createMa
   app.get('/api/auth-config', async () => ({ mode: config.AUTH_MODE, github: !!(config.GITHUB_CLIENT_ID && config.GITHUB_CLIENT_SECRET) }));
   const shareKey = loadShareKey(config.DATABASE_PATH);
 
+  // Proxies such as Cloudflare must not add their own scripts to our pages.
+  app.addHook('onSend', async (_req, reply) => {
+    if (String(reply.getHeader('content-type') ?? '').startsWith('text/html')) reply.header('Cache-Control', 'no-cache, no-transform');
+  });
+
   // Shared pages are not for search engines, and must not leak their address.
   app.addHook('onSend', async (req, reply) => {
     const route = req.routeOptions.url ?? '';
