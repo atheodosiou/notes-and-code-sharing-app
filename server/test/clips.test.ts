@@ -71,3 +71,15 @@ describe('quick paste', () => {
     expect(guessClip(body)).toEqual({ kind, language });
   });
 });
+
+describe('one clip', () => {
+  it('can be removed on its own, and only once', async () => {
+    const send = async (body: string) => (await app.inject({ method: 'POST', url: '/api/clips', payload: { body } })).json();
+    const first = await send('one');
+    await send('two');
+    expect((await app.inject({ method: 'DELETE', url: `/api/clips/${first.id}` })).statusCode).toBe(204);
+    expect((await app.inject({ method: 'DELETE', url: `/api/clips/${first.id}` })).statusCode).toBe(404);
+    const left = (await app.inject({ method: 'GET', url: '/api/clips' })).json();
+    expect(left.map((c: { body: string }) => c.body)).toEqual(['two']);
+  });
+});

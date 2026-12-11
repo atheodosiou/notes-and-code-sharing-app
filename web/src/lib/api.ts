@@ -96,6 +96,7 @@ export const api = {
   deleteForever: (id: string) => request<void>('DELETE', `/api/trash/${id}`),
   clips: () => request<Clip[]>('GET', '/api/clips'),
   createClip: (body: string) => request<Clip>('POST', '/api/clips', { body }),
+  deleteClip: (id: string) => request<void>('DELETE', `/api/clips/${id}`),
   clearClips: () => request<{ deleted: number }>('DELETE', '/api/clips'),
 
   shares: (itemId?: string) => request<ShareLink[]>('GET', itemId ? `/api/shares?item=${encodeURIComponent(itemId)}` : '/api/shares'),

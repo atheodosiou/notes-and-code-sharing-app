@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid';
 import { clipInputSchema, type Clip, type ClipKind } from '@notes/shared';
 import type { DB } from '../db/client.js';
 import { clips } from '../db/schema.js';
+import { notFound } from './errors.js';
 import { assertRoom, textBytes } from './quota.js';
 import { getSettings } from './settings.js';
 
@@ -82,6 +83,11 @@ export function createClip(db: DB, userId: string, input: unknown, device: strin
 
 export function clearClips(db: DB, userId: string): number {
   return db.delete(clips).where(eq(clips.userId, userId)).run().changes;
+}
+
+export function deleteClip(db: DB, userId: string, id: string): void {
+  const gone = db.delete(clips).where(and(eq(clips.userId, userId), eq(clips.id, id))).run().changes;
+  if (!gone) throw notFound('Clip not found');
 }
 
 /** Deletes clips past their time, for every user. */

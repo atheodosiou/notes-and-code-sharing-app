@@ -3,7 +3,7 @@ import { usePrefs } from '../lib/prefs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ClipboardPaste, Copy, Send, Zap } from 'lucide-react';
+import { ChevronLeft, ClipboardPaste, Copy, Send, Zap, Trash2 } from 'lucide-react';
 import { LIMITS, type Clip } from '@notes/shared';
 import { ConfirmDialog } from '../components/Dialogs';
 import { Sidebar } from '../components/Sidebar';
@@ -25,8 +25,18 @@ function ClipCard({ clip }: { clip: Clip }) {
   const copy = async () => {
     toast((await copyText(clip.body)) ? 'Copied to clipboard' : 'Copy did not work in this browser');
   };
+  const qc = useQueryClient();
+  const remove = async () => {
+    try {
+      await api.deleteClip(clip.id);
+      qc.setQueryData<Clip[]>(keys.clips, (list) => list?.filter((c) => c.id !== clip.id));
+    } catch (e) {
+      toast((e as Error).message, { icon: 'none' });
+    }
+  };
   const save = () => {
-    const prefill: EditorPrefill = { code: clip.body, language: clip.language ?? PLAIN };
+    const firstLine = clip.body.trim().split('\n')[0]!.trim().slice(0, 60);
+    const prefill: EditorPrefill = { title: firstLine, code: clip.body, language: clip.language ?? PLAIN };
     navigate('/new?type=snippet', { state: { prefill } });
   };
   const kind = clip.kind === 'code' ? langLabel(clip.language) : clip.kind;
@@ -59,6 +69,10 @@ function ClipCard({ clip }: { clip: Clip }) {
           </button>
           <button className="btn btn--sm" onClick={save}>
             Save as item
+          </button>
+          <button className="btn btn--sm" onClick={remove} aria-label="Delete clip">
+            <Trash2 size={14} aria-hidden />
+            Delete
           </button>
         </div>
       </div>

@@ -36,6 +36,7 @@ const LAST_LANG = 'notes.lastLanguage';
 const draftKey = (id: string | undefined) => `notes.draft:${id ?? 'new'}`;
 /** Code handed over by another page, e.g. "Save as item" in Quick paste. */
 export interface EditorPrefill {
+  title?: string;
   code: string;
   language: string;
 }
@@ -185,7 +186,7 @@ export function EditorPage() {
     if (isNew) {
       const asked = params.get('type');
       const type: ItemType = asked === 'note' || asked === 'snippet' ? asked : getPrefs().newType;
-      start = { type, title: '', body: '', blocks: type === 'snippet' ? [{ ...newBlock(prefill?.language), code: prefill?.code ?? '' }] : [], tags: [], folderId: params.get('folder'), pinned: false };
+      start = { type, title: prefill?.title ?? '', body: '', blocks: type === 'snippet' ? [{ ...newBlock(prefill?.language), code: prefill?.code ?? '' }] : [], tags: [], folderId: params.get('folder'), pinned: false };
     } else if (item) {
       start = fromItem(item);
       setBaseVersion(item.version);

@@ -22,7 +22,7 @@ import { registerAccountRoutes, registerAuth } from './auth.js';
 import { createMailer, type Mailer } from './mail.js';
 import type { Config } from './config.js';
 import type { DB } from './db/client.js';
-import { clearClips, createClip, listClips } from './services/clips.js';
+import { clearClips, deleteClip, createClip, listClips } from './services/clips.js';
 import { HttpError } from './services/errors.js';
 import {
   createShare,
@@ -203,6 +203,10 @@ export async function buildApp(db: DB, config: Config, mailer: Mailer = createMa
   app.get('/api/clips', async (req) => listClips(db, uid(req)));
   app.post('/api/clips', async (req, reply) => reply.code(201).send(createClip(db, uid(req), req.body, deviceOf(req))));
   app.delete('/api/clips', async (req) => ({ deleted: clearClips(db, uid(req)) }));
+  app.delete<IdParams>('/api/clips/:id', async (req, reply) => {
+    deleteClip(db, uid(req), req.params.id);
+    return reply.code(204).send();
+  });
 
   /* ---------------- share links ---------------- */
   app.get<{ Querystring: { item?: string } }>('/api/shares', async (req) => listShares(db, shareKey, uid(req), req.query.item));
